@@ -17,7 +17,8 @@ export async function GET() {
   const header = ['Дата данъчно събитие', 'Дата издаване', 'Вид', 'Статус', 'Контрагент', 'Описание', 'EUR', 'BGN'];
   const esc = (v: unknown) => {
     const s = v == null ? '' : String(v);
-    const safe = /^[=+\-@]/.test(s) ? `'${s}` : s; // защита от CSV/формула инжекция
+    // защита от CSV/формула инжекция (отрицателните числа — кредитни известия — остават числа)
+    const safe = /^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s) ? `'${s}` : s;
     return `"${safe.replace(/"/g, '""')}"`;
   };
   const rows = (data ?? []).map((r) =>
@@ -26,6 +27,13 @@ export async function GET() {
       .join(','),
   );
   const csv = '﻿' + [header.map(esc).join(','), ...rows].join('\r\n');
+
+  // Одит: кой и кога е експортирал отчет.
+  const { error: auditError } = await supabase.rpc('log_audit_event', {
+    p_action: 'report.exported',
+    p_metadata: { format: 'csv', rows: rows.length },
+  });
+  if (auditError) console.error('audit log for export failed', auditError);
 
   return new Response(csv, {
     headers: {

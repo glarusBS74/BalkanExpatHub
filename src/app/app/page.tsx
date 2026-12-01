@@ -1,4 +1,7 @@
+import Link from 'next/link';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { todayInSofia } from '@/lib/vat';
+import { VatDisclaimer } from '@/components/VatDisclaimer';
 import { createClient } from '@/lib/supabase/server';
 import { getTrialState } from '@/lib/trial.server';
 import { ConversionProvider } from '@/components/ConversionModal';
@@ -67,7 +70,7 @@ export default async function AppPage({ searchParams }: { searchParams: Search }
           .order('created_at', { ascending: false })
           .limit(20)
           .returns<Entry[]>(),
-        supabase.rpc('get_vat_threshold_status', { p_org: org.id }).maybeSingle<{
+        supabase.rpc('get_vat_threshold_status', { p_org: org.id, p_as_of: todayInSofia() }).maybeSingle<{
           rolling_12m_total_eur: string;
           calendar_year_total_eur: string;
           rolling_12m_pct: string;
@@ -105,12 +108,20 @@ export default async function AppPage({ searchParams }: { searchParams: Search }
 
         {threshold ? (
           <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-            <h2 className="font-semibold text-slate-900">ДДС праг</h2>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-semibold text-slate-900">ДДС праг</h2>
+              <Link href="/app/vat" className="text-teal-700 hover:underline">
+                Подробно табло →
+              </Link>
+            </div>
             <p className="mt-1 text-slate-600">
               Последни 12 месеца: <strong>{Number(threshold.rolling_12m_total_eur).toFixed(2)} €</strong> от{' '}
               {Number(threshold.threshold_eur).toLocaleString('bg-BG')} € ({threshold.rolling_12m_pct}%) · Тази година:{' '}
               <strong>{Number(threshold.calendar_year_total_eur).toFixed(2)} €</strong>
             </p>
+            <div className="mt-2">
+              <VatDisclaimer compact />
+            </div>
           </section>
         ) : null}
 

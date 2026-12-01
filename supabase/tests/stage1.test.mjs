@@ -105,7 +105,13 @@ ok('accountant confirms entry → confirmed_by/at set, BGN derived', e1.confirme
 await db.query(`insert into public.entries_and_documents (organization_id, amount_eur, tax_event_date, status) values
   ($1,15000,'2025-12-15','confirmed'),($1,99999,'2026-05-01','ai_draft'),($1,5000,'2025-01-10','confirmed')`, [org.id]);
 await fails('confirmed income needs tax_event_date', `insert into public.entries_and_documents (organization_id, amount_eur, status) values ($1,1,'confirmed')`, [org.id]);
-ok('confirmed entry cannot be deleted (0 rows)', (await db.query(`delete from public.entries_and_documents where id=$1`, [e1.id])).affectedRows === 0);
+// От ЕТАП 3 owner/accountant могат да изтриват и потвърдени записи; одитът пази стария ред.
+const [tmp] = await q(`insert into public.entries_and_documents (organization_id, amount_eur, tax_event_date, status)
+                       values ($1, 10, '2026-02-01', 'confirmed') returning id`, [org.id]);
+ok('accountant deletes confirmed entry, audit keeps old row',
+   (await db.query(`delete from public.entries_and_documents where id=$1`, [tmp.id])).affectedRows === 1
+   && (await q(`select 1 from public.audit_logs where entity_id=$1 and action='entries_and_documents.delete'
+                and diff->'old'->>'amount_eur' = '10.00'`, [tmp.id])).length === 1);
 
 await as(V);
 ok('viewer reads entries', (await q(`select id from public.entries_and_documents`)).length === 4);

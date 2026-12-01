@@ -3,7 +3,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node stage1.test.mjs && node stage2.test.mjs"
+    "test": "node stage1.test.mjs && node stage2.test.mjs && node stage3.test.mjs"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0"
