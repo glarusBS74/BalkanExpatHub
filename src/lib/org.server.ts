@@ -3,6 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 export interface CurrentOrganization {
   id: string;
   name: string;
+  eik: string | null;
   is_vat_registered: boolean;
   vat_threshold_eur: number;
   vat_threshold_bgn: number;
@@ -17,7 +18,7 @@ export async function getCurrentOrganization(
 ): Promise<CurrentOrganization | null> {
   const { data } = await supabase
     .from('organization_members')
-    .select('role, organizations(id, name, is_vat_registered, vat_threshold_eur, vat_threshold_bgn, eur_bgn_rate)')
+    .select('role, organizations(id, name, eik, is_vat_registered, vat_threshold_eur, vat_threshold_bgn, eur_bgn_rate)')
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
     .limit(1)
@@ -26,6 +27,7 @@ export async function getCurrentOrganization(
       organizations: {
         id: string;
         name: string;
+        eik: string | null;
         is_vat_registered: boolean;
         vat_threshold_eur: string;
         vat_threshold_bgn: string;
@@ -38,6 +40,7 @@ export async function getCurrentOrganization(
   return {
     id: o.id,
     name: o.name,
+    eik: o.eik,
     is_vat_registered: o.is_vat_registered,
     vat_threshold_eur: Number(o.vat_threshold_eur),
     vat_threshold_bgn: Number(o.vat_threshold_bgn),

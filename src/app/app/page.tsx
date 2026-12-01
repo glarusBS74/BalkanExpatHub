@@ -8,7 +8,6 @@ import { ConversionProvider } from '@/components/ConversionModal';
 import { GuestBootstrap } from '@/components/GuestBootstrap';
 import { TrialBanner } from '@/components/TrialBanner';
 import { GatedActions } from '@/components/GatedActions';
-import { AiAnalyzeBox } from '@/components/AiAnalyzeBox';
 import { EntryForm } from '@/components/EntryForm';
 
 export const metadata = { title: 'Табло — BalkanExpatHub' };
@@ -126,7 +125,21 @@ export default async function AppPage({ searchParams }: { searchParams: Search }
         ) : null}
 
         <div className="grid gap-4 md:grid-cols-2">
-          <AiAnalyzeBox trial={trial} />
+          <section className="rounded-xl border border-violet-200 bg-white p-4">
+            <h2 className="text-sm font-semibold text-slate-900">AI помощник за документи</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Качи фактура или бележка — AI предлага чернова, ти я проверяваш и потвърждаваш.
+            </p>
+            <p className="mt-1 text-xs text-slate-500">
+              {trial.isGuest ? `Безплатни AI анализи: ${trial.aiRemaining} от ${trial.aiLimit}` : 'С AI кредити от плана или пакета'}
+            </p>
+            <Link
+              href="/app/ai"
+              className="mt-3 inline-block rounded-lg bg-violet-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-800"
+            >
+              Отвори AI помощника →
+            </Link>
+          </section>
           <GatedActions isGuest={trial.isGuest} />
         </div>
 
