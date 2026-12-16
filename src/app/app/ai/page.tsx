@@ -29,12 +29,13 @@ interface DraftRow {
   ai_confidence: string | null;
   ai_model: string | null;
   ai_metadata: AiDraftView['meta'] | null;
+  file_path: string | null;
   created_at: string;
 }
 
 const UUID_RE = /^[0-9a-f-]{36}$/i;
 const COLUMNS =
-  'id, entry_type, original_currency, amount_original, amount_eur, amount_bgn, tax_event_date, issue_date, document_number, counterparty_name, description, ai_confidence, ai_model, ai_metadata, created_at';
+  'id, entry_type, original_currency, amount_original, amount_eur, amount_bgn, tax_event_date, issue_date, document_number, counterparty_name, description, ai_confidence, ai_model, ai_metadata, file_path, created_at';
 
 function toView(d: DraftRow): AiDraftView {
   const currency = d.original_currency === 'BGN' ? 'BGN' : 'EUR';
@@ -45,6 +46,7 @@ function toView(d: DraftRow): AiDraftView {
     amountOriginal: d.amount_original,
     confidence: d.ai_confidence !== null ? Number(d.ai_confidence) : null,
     model: d.ai_model,
+    hasFile: !!d.file_path,
     meta: d.ai_metadata ?? {},
     defaults: {
       entry_type: d.entry_type,

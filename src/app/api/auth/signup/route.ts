@@ -6,13 +6,14 @@ import { sendAuthEmail } from '@/lib/email';
 import { convertGuestToMember } from '@/lib/convert-guest';
 import { publicEnv, serverEnv } from '@/lib/env';
 import { EMAIL_RE, jsonError } from '@/lib/http';
+import { checkRateLimits, clientIp, hashIp } from '@/lib/rate-limit.server';
 
 // POST /api/auth/signup
 // { mode: 'password', email, password } → имейл за потвърждение (Resend)
 //                                         или директен вход, ако акаунтът съществува
 // { mode: 'magic', email }              → Magic Link (Resend), нов или съществуващ акаунт
 export async function POST(request: Request) {
-  let body: { mode?: string; email?: string; password?: string };
+  let body: { mode?: string; email?: string; password?: string; captchaToken?: string };
   try {
     body = await request.json();
   } catch {
@@ -35,6 +36,15 @@ export async function POST(request: Request) {
   if (!user) return jsonError(401, 'no_session', 'Няма активна сесия. Презареди страницата.');
   if (!user.is_anonymous) return jsonError(400, 'already_registered', 'Вече си влязъл в регистриран акаунт.');
 
+  // Защита от спам с имейли (Resend) и от пробване на пароли.
+  const ip = hashIp(clientIp(request.headers));
+  const blocked = await checkRateLimits([
+    { key: `signup:guest:${user.id}`, limit: 5, windowSeconds: 600 },
+    { key: `signup:ip:${ip}`, limit: 10, windowSeconds: 3600 },
+    { key: `signup:email:${email}`, limit: 5, windowSeconds: 3600 },
+  ]);
+  if (blocked) return jsonError(429, 'rate_limited', 'Твърде много опити. Опитай отново след малко.');
+
   const guestId = user.id;
   const guestToken = signGuestToken(guestId, serverEnv.guestLinkSecret());
   const admin = createAdminClient();
@@ -48,7 +58,11 @@ export async function POST(request: Request) {
 
     // Съществуващ акаунт + парола → вход и прехвърляне веднага (паролата доказва собствеността).
     if (mode === 'password' && exists) {
-      const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+      const { data: signIn, error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password,
+        options: { captchaToken: typeof body.captchaToken === 'string' ? body.captchaToken : undefined },
+      });
       if (signInError || !signIn.user) {
         return jsonError(
           401,

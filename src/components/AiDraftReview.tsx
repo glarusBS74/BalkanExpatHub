@@ -12,6 +12,8 @@ export interface AiDraftView {
   amountOriginal: string | null;
   confidence: number | null;
   model: string | null;
+  /** Има ли пазен оригинал (виж /api/documents/:id). */
+  hasFile: boolean;
   meta: {
     document_kind?: string;
     suggested_category?: string;
@@ -20,7 +22,7 @@ export interface AiDraftView {
     vat_amount?: number | null;
     vat_rate_percent?: number | null;
     warnings?: string[];
-    file?: { name: string } | null;
+    file?: { name: string; media_type?: string } | null;
   };
 }
 
@@ -67,6 +69,23 @@ export function AiDraftReview({ draft, readOnly }: { draft: AiDraftView; readOnl
           </span>
         ) : null}
       </div>
+
+      {draft.hasFile ? (
+        <details className="mt-3 rounded-lg border border-slate-200" open>
+          <summary className="cursor-pointer px-3 py-2 text-sm font-medium text-slate-700">
+            Оригинален документ{' '}
+            <a href={`/api/documents/${draft.id}`} target="_blank" rel="noopener" className="ml-2 text-xs text-teal-700 hover:underline">
+              отвори в нов раздел ↗
+            </a>
+          </summary>
+          {m.file?.media_type === 'application/pdf' ? (
+            <iframe src={`/api/documents/${draft.id}`} title="Оригинален документ" className="h-[480px] w-full rounded-b-lg" />
+          ) : (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={`/api/documents/${draft.id}`} alt="Оригинален документ" className="max-h-[480px] w-full rounded-b-lg object-contain" loading="lazy" />
+          )}
+        </details>
+      ) : null}
 
       <div className="mt-3 rounded-lg bg-violet-50 p-3 text-sm text-violet-950">
         <p>

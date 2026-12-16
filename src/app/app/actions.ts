@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { PostgrestError, SupabaseClient, User } from '@supabase/supabase-js';
 import { createClient } from '@/lib/supabase/server';
+import { createAdminClient } from '@/lib/supabase/admin';
 import { getTrialState } from '@/lib/trial.server';
 import { parseEntryForm } from '@/lib/entries';
 
@@ -95,10 +96,17 @@ export async function deleteEntry(_prev: EntryActionState, formData: FormData): 
   const id = String(formData.get('id') ?? '');
   if (!id) return fail('invalid', 'Липсва запис.');
 
-  const { data, error } = await supabase.from('entries_and_documents').delete().eq('id', id).select('id');
+  const { data, error } = await supabase.from('entries_and_documents').delete().eq('id', id).select('id, file_path');
 
   if (error) return mapDbError(error, !!user.is_anonymous);
   if (!data || data.length === 0) return noRowsError(supabase, user);
+
+  // Оригиналният документ (ако има) се трие след успешното изтриване на записа.
+  const filePath = (data[0] as { file_path: string | null }).file_path;
+  if (filePath) {
+    const { error: removeError } = await createAdminClient().storage.from('documents').remove([filePath]);
+    if (removeError) console.error('document remove failed', removeError);
+  }
 
   revalidateEntries();
   return { ok: true };

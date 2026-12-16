@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import type { ConversionReason } from '@/lib/trial';
+import { Turnstile } from '@/components/Turnstile';
 
 const REASON_COPY: Record<ConversionReason, { title: string; text: string }> = {
   ai_limit_reached: {
@@ -74,6 +75,7 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phase, setPhase] = useState<Phase>({ kind: 'form' });
+  const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const copy = REASON_COPY[reason];
 
   useEffect(() => {
@@ -89,7 +91,7 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
       const res = await fetch('/api/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ mode, email, password: mode === 'password' ? password : undefined }),
+        body: JSON.stringify({ mode, email, password: mode === 'password' ? password : undefined, captchaToken }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -187,6 +189,8 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
               )}
 
               {phase.kind === 'error' ? <p className="text-sm text-red-700">{phase.message}</p> : null}
+
+              {mode === 'password' ? <Turnstile onToken={setCaptchaToken} /> : null}
 
               <button
                 type="submit"
