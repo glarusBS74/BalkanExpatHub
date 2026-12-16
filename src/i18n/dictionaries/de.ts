@@ -42,6 +42,12 @@ const de: Dictionary = {
       'Behalte Einnahmen, Belege und die Umsatzsteuer-Schwelle von 51.130 € (100.000 BGN) im Blick — mit KI-Assistent und Zugang für deine Steuerberatung.',
     cta: 'Ohne Registrierung testen',
     perks: '14 Tage kostenlos · 3 KI-Analysen · bis zu 10 Einträge · keine Karte nötig',
+    features: [
+      { title: 'USt-Schwelle im Griff', text: 'Das Jahr und die letzten 12 Monate — nebeneinander, in Euro und Lew.' },
+      { title: 'KI liest deine Belege', text: 'Rechnung hochladen und einen Entwurf erhalten, den du nur bestätigst.' },
+      { title: 'Ruhe für deine Steuerberatung', text: 'Alles geordnet, mit dem Verlauf jeder Änderung.' },
+    ],
+    secondary: 'So funktioniert es',
   },
   guest: {
     preparing: 'Dein Testzugang wird vorbereitet…',
@@ -122,10 +128,10 @@ const de: Dictionary = {
   },
   gated: {
     title: 'Aktionen',
-    export: '⬇ Bericht exportieren (CSV)',
-    vatAlerts: '🔔 USt-E-Mail-Warnungen',
-    inviteAccountant: '👤 Steuerberatung einladen',
-    requiresAccount: '🔒 Erfordert ein kostenloses Konto',
+    export: 'Bericht exportieren (CSV)',
+    vatAlerts: 'USt-E-Mail-Warnungen',
+    inviteAccountant: 'Steuerberatung einladen',
+    requiresAccount: 'Erfordert ein kostenloses Konto',
     comingSoon: 'Diese Funktion folgt in einer späteren Version.',
   },
   dashboard: {
@@ -340,8 +346,8 @@ const de: Dictionary = {
       category: 'Kategorie',
       accountField: 'Buchungskonto (Vorschlag)',
       reason: 'Grund für die Ablehnung (optional)',
-      confirm: '✓ Bestätigen und hinzufügen',
-      reject: '✕ Entwurf ablehnen',
+      confirm: 'Bestätigen und hinzufügen',
+      reject: 'Entwurf ablehnen',
       afterNote:
         'Nach der Bestätigung zählt der Eintrag zum Umsatz (wenn es eine bestätigte Einnahme ist, die zur Schwelle zählt), und die Aktion wird mit den korrigierten Feldern im Prüfprotokoll erfasst.',
       errors: {

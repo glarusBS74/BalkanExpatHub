@@ -1,7 +1,9 @@
 'use client';
 
 import { useEffect } from 'react';
+import { RotateCcw } from 'lucide-react';
 import { useI18n } from '@/i18n/client';
+import { Button, Card, LogoMark } from '@/components/ui';
 
 // Грешка в една страница не „чупи“ цялото приложение — навигацията остава.
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -11,15 +13,14 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
   }, [error]);
 
   return (
-    <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-900" role="alert">
-      <h2 className="text-base font-semibold">{t.errorPage.title}</h2>
-      <p className="mt-1">{t.errorPage.text}</p>
-      <button
-        onClick={reset}
-        className="mt-4 rounded-lg bg-red-700 px-4 py-2 text-sm font-medium text-white hover:bg-red-800"
-      >
+    <Card className="flex flex-col items-center py-12 text-center" role="alert">
+      <LogoMark className="h-12 w-12 opacity-80" />
+      <h2 className="mt-4 font-display text-xl font-semibold text-forest">{t.errorPage.title}</h2>
+      <p className="mt-1 max-w-md text-sm text-muted">{t.errorPage.text}</p>
+      <Button onClick={reset} size="lg" className="mt-6">
+        <RotateCcw aria-hidden="true" className="h-5 w-5" />
         {t.errorPage.retry}
-      </button>
-    </div>
+      </Button>
+    </Card>
   );
 }

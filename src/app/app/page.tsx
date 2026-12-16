@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { FileText, Gauge, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getSessionUser, getSupabase } from '@/lib/session.server';
 import { getCurrentOrganization } from '@/lib/org.server';
@@ -9,6 +9,7 @@ import { fmt, formatDate, formatMoney, formatNumber } from '@/i18n/format';
 import { VatDisclaimer } from '@/components/VatDisclaimer';
 import { GatedActions } from '@/components/GatedActions';
 import { EntryForm } from '@/components/EntryForm';
+import { ArrowRight, ButtonLink, Card, CardTitle, Notice } from '@/components/ui';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.nav.dashboard };
@@ -58,88 +59,102 @@ export default async function DashboardPage({ searchParams }: { searchParams: Se
 
   const money = (v: string | number | null, c: 'EUR' | 'BGN') => (v == null ? '—' : formatMoney(Number(v), c, locale));
 
+  const rollingPct = threshold ? Number(threshold.rolling_12m_pct) : 0;
+
   return (
     <>
       {welcome ? (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-3 text-sm text-teal-900" role="status">
+        <Notice tone={converted === '0' ? 'warning' : 'success'} icon={<Sparkles aria-hidden="true" className="h-5 w-5" />}>
           {converted === '0' ? t.dashboard.welcomeConvertFailed : t.dashboard.welcome}
-        </div>
+        </Notice>
       ) : null}
 
-      {threshold ? (
-        <section className="rounded-xl border border-slate-200 bg-white p-4 text-sm">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold text-slate-900">{t.dashboard.vatTitle}</h2>
-            <Link href="/app/vat" className="text-teal-700 hover:underline">
-              {t.dashboard.vatDetails}
-            </Link>
-          </div>
-          <p className="mt-1 text-slate-600">
-            {fmt(t.dashboard.vatLine, {
-              rolling: money(threshold.rolling_12m_total_eur, 'EUR'),
-              threshold: money(threshold.threshold_eur, 'EUR'),
-              pct: formatNumber(Number(threshold.rolling_12m_pct), locale),
-              year: money(threshold.calendar_year_total_eur, 'EUR'),
-            })}
-          </p>
-          <div className="mt-2">
-            <VatDisclaimer compact />
-          </div>
-        </section>
-      ) : null}
+      <div className="grid gap-5 lg:grid-cols-5">
+        {threshold ? (
+          <Card className="lg:col-span-3" interactive>
+            <div className="flex items-center justify-between gap-3">
+              <CardTitle className="flex items-center gap-2">
+                <Gauge aria-hidden="true" className="h-5 w-5 text-olive" strokeWidth={1.9} /> {t.dashboard.vatTitle}
+              </CardTitle>
+              <ButtonLink href="/app/vat" variant="ghost" size="sm" className="group/link">
+                {t.dashboard.vatDetails.replace(' →', '')}
+                <ArrowRight />
+              </ButtonLink>
+            </div>
+            <p className="mt-5 font-display text-5xl font-semibold tabular-nums text-forest">
+              {formatNumber(rollingPct, locale)}
+              <span className="text-2xl text-muted">%</span>
+            </p>
+            <div className="mt-4 h-3 overflow-hidden rounded-full bg-sage-soft" aria-hidden="true">
+              <div
+                className={`h-full origin-left animate-grow rounded-full ${rollingPct >= 95 ? 'bg-brick' : rollingPct >= 85 ? 'bg-[#b5652a]' : rollingPct >= 70 ? 'bg-[#b88a2c]' : 'bg-olive'}`}
+                style={{ width: `${Math.min(100, rollingPct)}%` }}
+              />
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-muted">
+              {fmt(t.dashboard.vatLine, {
+                rolling: money(threshold.rolling_12m_total_eur, 'EUR'),
+                threshold: money(threshold.threshold_eur, 'EUR'),
+                pct: formatNumber(rollingPct, locale),
+                year: money(threshold.calendar_year_total_eur, 'EUR'),
+              })}
+            </p>
+            <div className="mt-3">
+              <VatDisclaimer compact />
+            </div>
+          </Card>
+        ) : null}
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <section className="rounded-xl border border-violet-200 bg-white p-4">
-          <h2 className="text-sm font-semibold text-slate-900">{t.dashboard.aiTitle}</h2>
-          <p className="mt-1 text-sm text-slate-600">{t.dashboard.aiText}</p>
-          <p className="mt-1 text-xs text-slate-500">
+        <Card className="flex flex-col lg:col-span-2" interactive>
+          <span className="grid h-12 w-12 place-items-center rounded-2xl bg-sage-soft text-olive">
+            <FileText aria-hidden="true" className="h-6 w-6" strokeWidth={1.8} />
+          </span>
+          <CardTitle className="mt-4">{t.dashboard.aiTitle}</CardTitle>
+          <p className="mt-1.5 text-sm leading-relaxed text-muted">{t.dashboard.aiText}</p>
+          <p className="mt-3 text-sm font-semibold text-olive">
             {trial.isGuest
               ? fmt(t.dashboard.aiGuestCredits, { left: trial.aiRemaining, total: trial.aiLimit })
               : t.dashboard.aiMemberCredits}
           </p>
-          <Link
-            href="/app/ai"
-            className="mt-3 inline-block rounded-lg bg-violet-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-violet-800"
-          >
-            {t.dashboard.aiOpen}
-          </Link>
-        </section>
-        <GatedActions isGuest={trial.isGuest} />
+          <div className="mt-auto pt-5">
+            <ButtonLink href="/app/ai" size="lg" block>
+              <Sparkles aria-hidden="true" className="h-5 w-5" />
+              {t.dashboard.aiOpen.replace(' →', '')}
+            </ButtonLink>
+          </div>
+        </Card>
       </div>
 
       {org && org.role !== 'viewer' ? <EntryForm organizationId={org.id} readOnly={readOnly} /> : null}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">{t.dashboard.recentTitle}</h2>
-        {entries && entries.length > 0 ? (
-          <div className="mt-3 overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="text-xs text-slate-500">
-                <tr>
-                  <th className="py-1">{t.vat.list.colDate}</th>
-                  <th>{t.entry.fields.counterparty}</th>
-                  <th>{t.entry.fields.description}</th>
-                  <th className="text-right">EUR</th>
-                  <th className="text-right">BGN</th>
-                </tr>
-              </thead>
-              <tbody>
-                {entries.map((e) => (
-                  <tr key={e.id} className="border-t border-slate-100">
-                    <td className="whitespace-nowrap py-1.5">{formatDate(e.tax_event_date, locale)}</td>
-                    <td>{e.counterparty_name ?? '—'}</td>
-                    <td className="max-w-xs truncate">{e.description ?? '—'}</td>
-                    <td className="whitespace-nowrap text-right">{money(e.amount_eur, 'EUR')}</td>
-                    <td className="whitespace-nowrap text-right">{money(e.amount_bgn, 'BGN')}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <p className="mt-2 text-sm text-slate-500">{t.dashboard.recentEmpty}</p>
-        )}
-      </section>
+      <div className="grid gap-5 lg:grid-cols-5">
+        <Card className="lg:col-span-3">
+          <CardTitle>{t.dashboard.recentTitle}</CardTitle>
+          {entries && entries.length > 0 ? (
+            <ul className="mt-4 divide-y divide-line/70">
+              {entries.map((e) => (
+                <li key={e.id} className="flex items-center justify-between gap-4 rounded-xl px-2 py-3 transition-colors duration-200 hover:bg-white/60">
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold text-ink">{e.counterparty_name ?? e.description ?? '—'}</span>
+                    <span className="block text-xs text-muted">{formatDate(e.tax_event_date, locale)}</span>
+                  </span>
+                  <span className="text-right">
+                    <span className="block font-semibold tabular-nums text-forest">{money(e.amount_eur, 'EUR')}</span>
+                    <span className="block text-xs tabular-nums text-muted">{money(e.amount_bgn, 'BGN')}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="mt-4 rounded-2xl border border-dashed border-sage/70 px-4 py-8 text-center text-sm text-muted">
+              {t.dashboard.recentEmpty}
+            </p>
+          )}
+        </Card>
+        <div className="lg:col-span-2">
+          <GatedActions isGuest={trial.isGuest} />
+        </div>
+      </div>
     </>
   );
 }

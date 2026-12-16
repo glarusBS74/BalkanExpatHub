@@ -1,9 +1,11 @@
 'use client';
 
 import { useActionState, useEffect, useRef } from 'react';
+import { CheckCircle2, Plus } from 'lucide-react';
 import { addEntry, type EntryActionState } from '@/app/app/actions';
 import { useConversion } from '@/components/ConversionModal';
 import { EntryFields } from '@/components/EntryFields';
+import { Button, Card, CardTitle, Notice, Spinner } from '@/components/ui';
 import { useI18n } from '@/i18n/client';
 
 export function EntryForm({ organizationId, readOnly }: { organizationId: string; readOnly: boolean }) {
@@ -19,30 +21,29 @@ export function EntryForm({ organizationId, readOnly }: { organizationId: string
   }, [state, open]);
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">{t.entry.newTitle}</h2>
-      <form ref={formRef} action={action} className="mt-3 space-y-3">
+    <Card>
+      <CardTitle>{t.entry.newTitle}</CardTitle>
+      <form ref={formRef} action={action} className="mt-5 space-y-5">
         <input type="hidden" name="organization_id" value={organizationId} />
         <EntryFields disabled={readOnly} />
-        <button
-          type="submit"
-          disabled={pending || readOnly}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
-        >
-          {pending ? t.common.adding : t.common.add}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button type="submit" size="lg" disabled={pending || readOnly}>
+            {pending ? <Spinner /> : <Plus aria-hidden="true" className="h-5 w-5" />}
+            {pending ? t.common.adding : t.common.add}
+          </Button>
+          {state?.ok ? (
+            <span className="flex animate-pop items-center gap-1.5 text-sm font-semibold text-olive" role="status">
+              <CheckCircle2 aria-hidden="true" className="h-5 w-5" /> {t.entry.added}
+            </span>
+          ) : null}
+        </div>
       </form>
       {state && !state.ok ? (
-        <p className="mt-2 text-sm text-red-700" role="alert">
+        <Notice tone="danger" role="alert" className="mt-4">
           {t.entry.errors[state.code]}
-        </p>
+        </Notice>
       ) : null}
-      {state?.ok ? (
-        <p className="mt-2 text-sm text-teal-700" role="status">
-          {t.entry.added}
-        </p>
-      ) : null}
-      {readOnly ? <p className="mt-2 text-xs text-slate-500">{t.entry.readOnlyExpired}</p> : null}
-    </section>
+      {readOnly ? <p className="mt-3 text-sm text-muted">{t.entry.readOnlyExpired}</p> : null}
+    </Card>
   );
 }

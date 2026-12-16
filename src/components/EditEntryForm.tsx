@@ -1,10 +1,11 @@
 'use client';
 
-import Link from 'next/link';
 import { useActionState, useEffect } from 'react';
+import { Check } from 'lucide-react';
 import { updateEntry, type EntryActionState } from '@/app/app/actions';
 import { useConversion } from '@/components/ConversionModal';
 import { EntryFields, type EntryDefaults } from '@/components/EntryFields';
+import { Button, ButtonLink, Notice, Spinner } from '@/components/ui';
 import { useI18n } from '@/i18n/client';
 
 export function EditEntryForm({ id, defaults }: { id: string; defaults: EntryDefaults }) {
@@ -17,25 +18,22 @@ export function EditEntryForm({ id, defaults }: { id: string; defaults: EntryDef
   }, [state, open]);
 
   return (
-    <form action={action} className="space-y-4">
+    <form action={action} className="space-y-5">
       <input type="hidden" name="id" value={id} />
       <EntryFields defaults={defaults} withStatus />
       {state && !state.ok ? (
-        <p className="text-sm text-red-700" role="alert">
+        <Notice tone="danger" role="alert">
           {t.entry.errors[state.code]}
-        </p>
+        </Notice>
       ) : null}
-      <div className="flex items-center gap-3">
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
-        >
+      <div className="flex flex-wrap items-center gap-3">
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? <Spinner /> : <Check aria-hidden="true" className="h-5 w-5" />}
           {pending ? t.common.saving : t.common.save}
-        </button>
-        <Link href="/app/vat" className="text-sm text-slate-600 hover:text-slate-900">
+        </Button>
+        <ButtonLink href="/app/vat" variant="ghost" size="lg">
           {t.common.cancel}
-        </Link>
+        </ButtonLink>
       </div>
     </form>
   );

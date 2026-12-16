@@ -11,10 +11,10 @@ import {
 import { useConversion } from '@/components/ConversionModal';
 import { useI18n } from '@/i18n/client';
 import { fmt } from '@/i18n/format';
+import { ArrowLeftRight, Check, CheckCircle2, Plus } from 'lucide-react';
+import { Button, Notice, Spinner, cx, fieldClass, labelClass } from '@/components/ui';
 
 const LEGAL_FORMS = ['freelancer', 'sole_trader', 'eood', 'ood', 'other'] as const;
-const input =
-  'w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none disabled:bg-slate-100';
 
 function OrgFields({
   defaults,
@@ -25,14 +25,14 @@ function OrgFields({
 }) {
   const { t } = useI18n();
   return (
-    <div className="grid gap-2 sm:grid-cols-3">
-      <label className="text-xs text-slate-600">
+    <div className="grid gap-4 sm:grid-cols-3">
+      <label className={labelClass}>
         {t.settings.orgName}
-        <input name="name" required maxLength={200} defaultValue={defaults?.name ?? ''} className={input} disabled={disabled} />
+        <input name="name" required maxLength={200} defaultValue={defaults?.name ?? ''} className={fieldClass} disabled={disabled} />
       </label>
-      <label className="text-xs text-slate-600">
+      <label className={labelClass}>
         {t.settings.legalForm}
-        <select name="legal_form" defaultValue={defaults?.legal_form ?? ''} className={input} disabled={disabled}>
+        <select name="legal_form" defaultValue={defaults?.legal_form ?? ''} className={cx(fieldClass, 'cursor-pointer')} disabled={disabled}>
           <option value="">—</option>
           {LEGAL_FORMS.map((f) => (
             <option key={f} value={f}>
@@ -41,14 +41,14 @@ function OrgFields({
           ))}
         </select>
       </label>
-      <label className="text-xs text-slate-600">
+      <label className={labelClass}>
         {t.settings.eik}
         <input
           name="eik"
           inputMode="numeric"
           pattern="[0-9]{9}([0-9]{4})?"
           defaultValue={defaults?.eik ?? ''}
-          className={input}
+          className={fieldClass}
           disabled={disabled}
         />
       </label>
@@ -60,13 +60,13 @@ function Feedback({ state, okText }: { state: SettingsState; okText: string }) {
   const { t } = useI18n();
   if (!state) return null;
   return state.ok ? (
-    <p className="text-sm text-teal-700" role="status">
-      {okText}
+    <p className="flex animate-pop items-center gap-1.5 text-sm font-semibold text-olive" role="status">
+      <CheckCircle2 aria-hidden="true" className="h-5 w-5" /> {okText}
     </p>
   ) : (
-    <p className="text-sm text-red-700" role="alert">
+    <Notice tone="danger" role="alert">
       {t.settings.errors[state.code]}
-    </p>
+    </Notice>
   );
 }
 
@@ -82,29 +82,33 @@ export function OrgEditForm({
   const [vatRegistered, setVatRegistered] = useState(org.is_vat_registered);
 
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-5">
       <input type="hidden" name="id" value={org.id} />
       <OrgFields defaults={org} disabled={!canEdit || pending} />
       <div className="flex flex-wrap items-end gap-4">
-        <label className="inline-flex items-center gap-2 text-sm text-slate-700">
-          <input
-            type="checkbox"
-            name="is_vat_registered"
-            checked={vatRegistered}
-            onChange={(e) => setVatRegistered(e.target.checked)}
-            disabled={!canEdit || pending}
-            className="h-4 w-4 accent-teal-700"
-          />
-          {t.settings.isVatRegistered}
+        <label className="flex h-12 cursor-pointer items-center gap-3 rounded-2xl border border-line bg-white/50 px-4 transition-colors duration-300 hover:border-sage hover:bg-white/80">
+          <span className="relative inline-flex">
+            <input
+              type="checkbox"
+              name="is_vat_registered"
+              checked={vatRegistered}
+              onChange={(e) => setVatRegistered(e.target.checked)}
+              disabled={!canEdit || pending}
+              className="peer sr-only"
+            />
+            <span className="h-7 w-12 rounded-full bg-line transition-colors duration-300 peer-checked:bg-olive peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-olive" />
+            <span className="absolute left-1 top-1 h-5 w-5 rounded-full bg-white shadow-soft transition-transform duration-300 ease-spring peer-checked:translate-x-5" />
+          </span>
+          <span className="text-sm font-semibold text-forest">{t.settings.isVatRegistered}</span>
         </label>
         {vatRegistered ? (
-          <label className="text-xs text-slate-600">
+          <label className={labelClass}>
             {t.settings.vatRegisteredAt}
             <input
               type="date"
               name="vat_registered_at"
               defaultValue={org.vat_registered_at ?? ''}
-              className={input}
+              className={fieldClass}
               disabled={!canEdit || pending}
             />
           </label>
@@ -112,15 +116,12 @@ export function OrgEditForm({
       </div>
       <Feedback state={state} okText={t.settings.saved} />
       {canEdit ? (
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
-        >
+        <Button type="submit" size="lg" disabled={pending}>
+          {pending ? <Spinner /> : <Check aria-hidden="true" className="h-5 w-5" />}
           {pending ? t.common.saving : t.common.save}
-        </button>
+        </Button>
       ) : (
-        <p className="text-xs text-slate-500">{t.settings.ownerOnly}</p>
+        <p className="text-sm text-muted">{t.settings.ownerOnly}</p>
       )}
     </form>
   );
@@ -133,32 +134,25 @@ export function CreateOrgForm({ isGuest, limitReached, max }: { isGuest: boolean
 
   if (limitReached) {
     return isGuest ? (
-      <div className="flex flex-wrap items-center gap-3 text-sm text-slate-600">
+      <div className="flex flex-wrap items-center gap-3 text-sm text-muted">
         {t.settings.guestLimit}
-        <button
-          type="button"
-          onClick={() => open('add_organization')}
-          className="rounded-lg border border-teal-700 px-3 py-1.5 text-sm font-medium text-teal-800 hover:bg-teal-50"
-        >
+        <Button type="button" variant="secondary" onClick={() => open('add_organization')}>
           {t.common.createAccount}
-        </button>
+        </Button>
       </div>
     ) : (
-      <p className="text-sm text-slate-600">{fmt(t.settings.limitReached, { max })}</p>
+      <p className="text-sm text-muted">{fmt(t.settings.limitReached, { max })}</p>
     );
   }
 
   return (
-    <form action={action} className="space-y-3">
+    <form action={action} className="space-y-5">
       <OrgFields disabled={pending} />
       <Feedback state={state} okText={t.settings.created} />
-      <button
-        type="submit"
-        disabled={pending}
-        className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-700 disabled:opacity-50"
-      >
+      <Button type="submit" size="lg" variant="secondary" disabled={pending}>
+        {pending ? <Spinner /> : <Plus aria-hidden="true" className="h-5 w-5" />}
         {pending ? t.common.saving : t.settings.create}
-      </button>
+      </Button>
     </form>
   );
 }
@@ -168,8 +162,10 @@ export function SwitchOrgButton({ id }: { id: string }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
-    <button
+    <Button
       type="button"
+      variant="ghost"
+      size="sm"
       disabled={pending}
       onClick={() =>
         startTransition(async () => {
@@ -177,9 +173,9 @@ export function SwitchOrgButton({ id }: { id: string }) {
           router.refresh();
         })
       }
-      className="text-sm text-teal-700 hover:underline disabled:opacity-50"
     >
+      {pending ? <Spinner /> : <ArrowLeftRight aria-hidden="true" className="h-4 w-4" />}
       {t.settings.switchTo}
-    </button>
+    </Button>
   );
 }

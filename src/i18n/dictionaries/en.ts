@@ -42,6 +42,12 @@ const en: Dictionary = {
       'Track your income, documents and the €51,130 (BGN 100,000) VAT threshold — with an AI assistant and access for your accountant.',
     cta: 'Try it without signing up',
     perks: '14 days free · 3 AI analyses · up to 10 entries · no card needed',
+    features: [
+      { title: 'VAT threshold under control', text: 'The year and the last 12 months — side by side, in euro and lev.' },
+      { title: 'AI reads your documents', text: 'Upload an invoice and get a draft you simply confirm.' },
+      { title: 'Calm for your accountant', text: 'Everything in order, with a history of every change.' },
+    ],
+    secondary: 'How it works',
   },
   guest: {
     preparing: 'Preparing your trial workspace…',
@@ -122,10 +128,10 @@ const en: Dictionary = {
   },
   gated: {
     title: 'Actions',
-    export: '⬇ Export report (CSV)',
-    vatAlerts: '🔔 VAT email alerts',
-    inviteAccountant: '👤 Invite an accountant',
-    requiresAccount: '🔒 Requires a free account',
+    export: 'Export report (CSV)',
+    vatAlerts: 'VAT email alerts',
+    inviteAccountant: 'Invite an accountant',
+    requiresAccount: 'Requires a free account',
     comingSoon: 'This feature is coming in a later release.',
   },
   dashboard: {
@@ -340,8 +346,8 @@ const en: Dictionary = {
       category: 'Category',
       accountField: 'Ledger account (suggestion)',
       reason: 'Reason for rejection (optional)',
-      confirm: '✓ Confirm and add',
-      reject: '✕ Reject draft',
+      confirm: 'Confirm and add',
+      reject: 'Reject draft',
       afterNote:
         'After confirmation the entry counts toward turnover (if it is confirmed income that counts toward the threshold) and the action is recorded in the audit log together with the fields you corrected.',
       errors: {
