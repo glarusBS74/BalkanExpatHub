@@ -21,7 +21,9 @@ export async function POST(request: Request) {
     { key: `guest:ip:${ip}:d`, limit: 20, windowSeconds: 86_400 },
   ]);
   if (blocked) {
-    return NextResponse.json({ error: { code: 'rate_limited' } }, { status: 429 });
+    return blocked.error
+      ? NextResponse.json({ error: { code: 'guest_failed' } }, { status: 503 })
+      : NextResponse.json({ error: { code: 'rate_limited' } }, { status: 429 });
   }
 
   const { error } = await supabase.auth.signInAnonymously({ options: { captchaToken } });

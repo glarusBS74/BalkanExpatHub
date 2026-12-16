@@ -6,6 +6,8 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { getCurrentOrganization } from '@/lib/org.server';
 import { AI_DAILY_LIMIT, checkRateLimits, clientIp, hashIp } from '@/lib/rate-limit.server';
 import { inspectPdf } from '@/lib/pdf.server';
+import { isLocale } from '@/i18n/config';
+import { getLocale } from '@/i18n/server';
 import {
   MAX_FILE_BYTES,
   MAX_PDF_PAGES,
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return err(401, 'no_session', 'No active session.');
 
-  const org = await getCurrentOrganization(supabase, user.id);
+  const org = await getCurrentOrganization();
   if (!org) return err(400, 'no_organization', 'No organization.');
   if (org.role === 'viewer') return err(403, 'read_only', 'Read-only access.');
 
@@ -63,7 +65,8 @@ export async function POST(request: Request) {
     { key: `ai:global:${day}`, limit: AI_DAILY_LIMIT, windowSeconds: 86_400 },
   ]);
   if (blocked) {
-    if (blocked.startsWith('ai:global')) console.warn('AI daily budget reached', { limit: AI_DAILY_LIMIT });
+    if (blocked.error) return err(503, 'ai_unavailable', 'Rate limiting is unavailable.');
+    if (blocked.key.startsWith('ai:global')) console.warn('AI daily budget reached', { limit: AI_DAILY_LIMIT });
     return err(429, 'rate_limited', 'Too many requests. Try again later.');
   }
 
@@ -76,7 +79,8 @@ export async function POST(request: Request) {
   }
   const file = form.get('file');
   const note = String(form.get('note') ?? '').trim().slice(0, 500) || null;
-  const locale = String(form.get('locale') ?? 'bg').slice(0, 5);
+  const formLocale = form.get('locale');
+  const locale = isLocale(formLocale) ? formLocale : await getLocale();
   if (!(file instanceof File) || file.size === 0) return err(400, 'invalid_file', 'Choose a file.');
   if (file.size > MAX_FILE_BYTES) return err(413, 'file_too_large', 'File is larger than 5 MB.');
 

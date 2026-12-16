@@ -5,11 +5,14 @@ import { useRouter } from 'next/navigation';
 import { useConversion } from '@/components/ConversionModal';
 import type { ExtractDocumentResponse } from '@/lib/ai-extract';
 import type { TrialState } from '@/lib/trial';
+import { useI18n } from '@/i18n/client';
+import { fmt } from '@/i18n/format';
 
 const ACCEPT = 'application/pdf,image/jpeg,image/png,image/webp';
 const MAX_BYTES = 5 * 1024 * 1024;
 
 export function AiDocumentUpload({ trial, readOnly }: { trial: TrialState; readOnly: boolean }) {
+  const { t, locale } = useI18n();
   const router = useRouter();
   const { open } = useConversion();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -27,11 +30,12 @@ export function AiDocumentUpload({ trial, readOnly }: { trial: TrialState; readO
       return;
     }
     const file = fileRef.current?.files?.[0];
-    if (!file) return setError('Избери файл.');
-    if (file.size > MAX_BYTES) return setError('Файлът е по-голям от 5 MB.');
+    if (!file) return setError(t.ai.chooseFile);
+    if (file.size > MAX_BYTES) return setError(t.ai.errors.file_too_large);
 
     const body = new FormData();
     body.set('file', file);
+    body.set('locale', locale);
     if (note.trim()) body.set('note', note.trim());
 
     setBusy(true);
@@ -41,14 +45,14 @@ export function AiDocumentUpload({ trial, readOnly }: { trial: TrialState; readO
       if (!res.ok) {
         const code = data?.error?.code as string | undefined;
         if (code === 'ai_limit_reached' || code === 'trial_expired') open(code);
-        else setError(data?.error?.message ?? 'Разчитането не успя. Опитай пак.');
+        else setError((code && t.ai.errors[code]) || t.common.genericError);
         return;
       }
       const { draftId } = data as ExtractDocumentResponse;
       router.push(`/app/ai?draft=${draftId}`);
       router.refresh();
     } catch {
-      setError('Няма връзка със сървъра.');
+      setError(t.common.networkError);
     } finally {
       setBusy(false);
     }
@@ -56,10 +60,10 @@ export function AiDocumentUpload({ trial, readOnly }: { trial: TrialState; readO
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Качи фактура, бележка или документ</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.ai.uploadTitle}</h2>
       <p className="mt-1 text-xs text-slate-500">
-        PDF, JPEG, PNG или WebP до 5 MB.{' '}
-        {trial.isGuest ? `Безплатни AI анализи: ${trial.aiRemaining} от ${trial.aiLimit}.` : 'Изразходва 1 AI кредит от плана или пакета.'}
+        {t.ai.uploadHint}{' '}
+        {trial.isGuest ? fmt(t.ai.guestCredits, { left: trial.aiRemaining, total: trial.aiLimit }) : t.ai.memberCredits}
       </p>
       <form onSubmit={submit} className="mt-3 space-y-2">
         <input
@@ -74,20 +78,25 @@ export function AiDocumentUpload({ trial, readOnly }: { trial: TrialState; readO
           value={note}
           onChange={(e) => setNote(e.target.value)}
           maxLength={500}
-          placeholder="Бележка за AI (по желание), напр. „това е мой разход за офис“"
+          placeholder={t.ai.notePlaceholder}
           disabled={busy || readOnly}
           className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-teal-600 focus:outline-none"
         />
         <button
           type="submit"
           disabled={busy || readOnly}
-          className="rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-800 disabled:opacity-50"
+          className="inline-flex items-center gap-2 rounded-lg bg-violet-700 px-4 py-2 text-sm font-medium text-white hover:bg-violet-800 disabled:opacity-50"
         >
-          {busy ? 'AI разчита документа…' : 'Разчети с AI'}
+          {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" aria-hidden="true" /> : null}
+          {busy ? t.ai.busy : t.ai.submit}
         </button>
       </form>
-      {error ? <p className="mt-2 text-sm text-red-700">{error}</p> : null}
-      {readOnly ? <p className="mt-2 text-xs text-slate-500">Само за четене.</p> : null}
+      {error ? (
+        <p className="mt-2 text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      ) : null}
+      {readOnly ? <p className="mt-2 text-xs text-slate-500">{t.common.readOnly}</p> : null}
     </section>
   );
 }

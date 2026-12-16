@@ -39,6 +39,7 @@ export type ConversionReason =
   | 'export_report'
   | 'vat_alerts'
   | 'invite_accountant'
+  | 'add_organization'
   | 'manual';
 
 export function computeTrialState(
@@ -90,6 +91,3 @@ export function computeTrialState(
   };
 }
 
-export function pluralDays(n: number): string {
-  return n === 1 ? '1 ден' : `${n} дни`;
-}

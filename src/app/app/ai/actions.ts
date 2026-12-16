@@ -2,30 +2,29 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { createClient } from '@/lib/supabase/server';
+import { getSessionUser, getSupabase } from '@/lib/session.server';
 import { parseEntryForm } from '@/lib/entries';
 
-export type ReviewState =
-  | { ok: false; code: 'invalid' | 'not_allowed' | 'trial_expired' | 'already_reviewed' | 'failed'; message: string }
-  | null;
+// Кодове за грешки — текстът идва от речника (ai.review.errors).
+export type ReviewErrorCode = 'invalid' | 'not_allowed' | 'trial_expired' | 'already_reviewed' | 'needs_amount_date' | 'failed';
+export type ReviewState = { ok: false; code: ReviewErrorCode } | null;
 
-const fail = (code: Exclude<ReviewState, null>['code'], message: string): ReviewState => ({ ok: false, code, message });
+const fail = (code: ReviewErrorCode): ReviewState => ({ ok: false, code });
 
 // „Потвърди и добави“ / „Отхвърли черновата“. Всичко става атомарно в
 // review_ai_draft(): права, статус, корекции и събитие в audit_logs.
 export async function reviewDraft(_prev: ReviewState, formData: FormData): Promise<ReviewState> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return fail('failed', 'Няма активна сесия.');
+  const user = await getSessionUser();
+  if (!user) return fail('failed');
 
   const id = String(formData.get('id') ?? '');
   const decision = formData.get('decision') === 'reject' ? 'reject' : 'confirm';
-  if (!id) return fail('invalid', 'Липсва чернова.');
+  if (!id) return fail('invalid');
 
   let fields: Record<string, unknown> = {};
   if (decision === 'confirm') {
     const parsed = parseEntryForm(formData, { status: 'confirmed' });
-    if (!parsed.ok) return fail('invalid', parsed.message);
+    if (!parsed.ok) return fail(parsed.code === 'invalid_amount' || parsed.code === 'invalid_date' ? 'needs_amount_date' : 'invalid');
     const { status: _status, ...rest } = parsed.value;
     fields = rest;
   }
@@ -35,6 +34,7 @@ export async function reviewDraft(_prev: ReviewState, formData: FormData): Promi
     account: String(formData.get('account') ?? '').trim().slice(0, 200) || null,
   };
 
+  const supabase = await getSupabase();
   const { error } = await supabase.rpc('review_ai_draft', {
     p_entry_id: id,
     p_decision: decision,
@@ -45,21 +45,13 @@ export async function reviewDraft(_prev: ReviewState, formData: FormData): Promi
 
   if (error) {
     const m = error.message;
-    if (m.includes('draft_already_reviewed')) return fail('already_reviewed', 'Тази чернова вече е прегледана.');
-    if (m.includes('not_allowed')) {
-      return user.is_anonymous
-        ? fail('trial_expired', 'Пробният период изтече — черновите са само за четене.')
-        : fail('not_allowed', 'Нямаш права да потвърждаваш документи в тази организация.');
-    }
-    if (m.includes('entries_confirmed_chk')) {
-      return fail('invalid', 'За потвърден приход са нужни сума в EUR/BGN и дата на данъчното събитие.');
-    }
+    if (m.includes('draft_already_reviewed')) return fail('already_reviewed');
+    if (m.includes('not_allowed')) return fail(user.isAnonymous ? 'trial_expired' : 'not_allowed');
+    if (m.includes('entries_confirmed_chk')) return fail('needs_amount_date');
     console.error('review_ai_draft failed', error);
-    return fail('failed', 'Не успяхме да запазим прегледа. Опитай пак.');
+    return fail('failed');
   }
 
-  revalidatePath('/app');
-  revalidatePath('/app/vat');
-  revalidatePath('/app/ai');
+  revalidatePath('/app', 'layout');
   redirect(`/app/ai?reviewed=${decision === 'confirm' ? 'confirmed' : 'rejected'}`);
 }

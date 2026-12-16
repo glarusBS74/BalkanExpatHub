@@ -7,13 +7,15 @@ import { convertGuestToMember } from '@/lib/convert-guest';
 import { publicEnv, serverEnv } from '@/lib/env';
 import { EMAIL_RE, jsonError } from '@/lib/http';
 import { checkRateLimits, clientIp, hashIp } from '@/lib/rate-limit.server';
+import { isLocale } from '@/i18n/config';
+import { getLocale } from '@/i18n/server';
 
 // POST /api/auth/signup
 // { mode: 'password', email, password } → имейл за потвърждение (Resend)
 //                                         или директен вход, ако акаунтът съществува
 // { mode: 'magic', email }              → Magic Link (Resend), нов или съществуващ акаунт
 export async function POST(request: Request) {
-  let body: { mode?: string; email?: string; password?: string; captchaToken?: string };
+  let body: { mode?: string; email?: string; password?: string; captchaToken?: string; locale?: string };
   try {
     body = await request.json();
   } catch {
@@ -43,7 +45,11 @@ export async function POST(request: Request) {
     { key: `signup:ip:${ip}`, limit: 10, windowSeconds: 3600 },
     { key: `signup:email:${email}`, limit: 5, windowSeconds: 3600 },
   ]);
-  if (blocked) return jsonError(429, 'rate_limited', 'Твърде много опити. Опитай отново след малко.');
+  if (blocked) {
+    return blocked.error
+      ? jsonError(503, 'signup_failed', 'Rate limiting is unavailable.')
+      : jsonError(429, 'rate_limited', 'Too many attempts.');
+  }
 
   const guestId = user.id;
   const guestToken = signGuestToken(guestId, serverEnv.guestLinkSecret());
@@ -90,7 +96,8 @@ export async function POST(request: Request) {
   link.searchParams.set('g', guestToken);
 
   try {
-    await sendAuthEmail(email, link.toString(), mode === 'password' ? 'confirm_signup' : 'magic_link');
+    const locale = isLocale(body.locale) ? body.locale : await getLocale();
+    await sendAuthEmail(email, link.toString(), mode === 'password' ? 'confirm_signup' : 'magic_link', locale);
   } catch (e) {
     console.error(e);
     return jsonError(502, 'email_failed', 'Имейлът не можа да бъде изпратен. Опитай отново след малко.');

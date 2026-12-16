@@ -1,14 +1,18 @@
 'use client';
 
-import { pluralDays, type TrialState } from '@/lib/trial';
+import type { TrialState } from '@/lib/trial';
 import { useConversion } from '@/components/ConversionModal';
+import { useI18n } from '@/i18n/client';
+import { fmt, plural } from '@/i18n/format';
 
 // Банер: оставащи дни, AI анализи и ръчни записи + предупреждение преди изтичане.
 export function TrialBanner({ trial }: { trial: TrialState }) {
+  const { t, locale } = useI18n();
   const { open } = useConversion();
   if (!trial.isGuest) return null;
 
   const expired = trial.status === 'trial_expired';
+  const days = plural(locale, trial.daysLeft, t.trial.days);
   const tone = expired
     ? 'border-red-200 bg-red-50 text-red-900'
     : trial.showExpiryWarning
@@ -20,30 +24,28 @@ export function TrialBanner({ trial }: { trial: TrialState }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="text-sm">
           {expired ? (
-            <p className="font-medium">Пробният период изтече. Данните ти са запазени само за четене.</p>
+            <p className="font-medium">{t.trial.expired}</p>
           ) : (
             <p>
-              <span className="font-medium">Пробен режим:</span> остават{' '}
-              <strong data-testid="trial-days-left">{pluralDays(trial.daysLeft)}</strong> ·{' '}
-              AI анализи: <strong data-testid="trial-ai-left">{trial.aiRemaining} от {trial.aiLimit}</strong> ·{' '}
-              ръчни записи: <strong>{trial.manualRemaining} от {trial.manualLimit}</strong>
+              <span className="font-medium">{t.trial.bannerLabel}</span>{' '}
+              <strong data-testid="trial-days-left">{fmt(t.trial.daysLeft, { days })}</strong> ·{' '}
+              <strong data-testid="trial-ai-left">{fmt(t.trial.aiLeft, { left: trial.aiRemaining, total: trial.aiLimit })}</strong> ·{' '}
+              {fmt(t.trial.entriesLeft, { left: trial.manualRemaining, total: trial.manualLimit })}
             </p>
           )}
           {trial.showExpiryWarning ? (
             <p className="mt-1 font-medium" data-testid="trial-warning">
-              ⚠ Пробният период изтича {trial.daysLeft === 1 ? 'днес' : `след ${pluralDays(trial.daysLeft)}`}.
-              Създай акаунт, за да не загубиш достъп до данните си.
+              ⚠ {trial.daysLeft <= 1 ? t.trial.expiresToday : fmt(t.trial.expiresIn, { days })}
             </p>
           ) : null}
-          {trial.status === 'ai_limit_reached' ? (
-            <p className="mt-1">Безплатните AI анализи са изчерпани — ръчните записи все още работят.</p>
-          ) : null}
+          {trial.showExpiryWarning || expired ? <p className="mt-1">{t.trial.purgeNotice}</p> : null}
+          {trial.status === 'ai_limit_reached' ? <p className="mt-1">{t.trial.aiExhausted}</p> : null}
         </div>
         <button
           onClick={() => open(expired ? 'trial_expired' : 'manual')}
           className="rounded-lg bg-teal-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-teal-800"
         >
-          Създай акаунт
+          {t.common.createAccount}
         </button>
       </div>
     </div>

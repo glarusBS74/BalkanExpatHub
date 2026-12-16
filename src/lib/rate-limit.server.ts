@@ -21,8 +21,14 @@ export function hashIp(ip: string): string {
   return createHash('sha256').update(`${salt}:${ip}`).digest('hex').slice(0, 32);
 }
 
-/** Връща името на първото нарушено правило или null. При грешка в базата — блокира (fail-closed). */
-export async function checkRateLimits(rules: RateRule[]): Promise<string | null> {
+export interface RateLimitBlock {
+  key: string;
+  /** true = лимитите не могат да бъдат проверени (напр. липсва миграция) → блокира (fail-closed). */
+  error: boolean;
+}
+
+/** Връща първото нарушено правило или null. При грешка в базата — блокира (fail-closed). */
+export async function checkRateLimits(rules: RateRule[]): Promise<RateLimitBlock | null> {
   const admin = createAdminClient();
   for (const rule of rules) {
     const { data, error } = await admin.rpc('rate_limit_hit', {
@@ -31,10 +37,10 @@ export async function checkRateLimits(rules: RateRule[]): Promise<string | null>
       p_window_seconds: rule.windowSeconds,
     });
     if (error) {
-      console.error('rate_limit_hit failed', error);
-      return rule.key;
+      console.error('rate_limit_hit failed — is the stage 5 migration applied?', error.message);
+      return { key: rule.key, error: true };
     }
-    if (data !== true) return rule.key;
+    if (data !== true) return { key: rule.key, error: false };
   }
   return null;
 }

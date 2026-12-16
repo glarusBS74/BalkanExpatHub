@@ -24,8 +24,9 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  // Не слагай код между createServerClient и getUser().
-  await supabase.auth.getUser();
+  // Не слагай код между createServerClient и getClaims(). getClaims() опреснява
+  // изтекъл токен и проверява подписа локално (без заявка към Auth при всеки клик).
+  await supabase.auth.getClaims();
 
   return response;
 }

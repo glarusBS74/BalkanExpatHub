@@ -1,16 +1,29 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
+import { getI18n } from '@/i18n/server';
+import { I18nProvider } from '@/i18n/client';
 import './globals.css';
 
-export const metadata: Metadata = {
-  title: 'BalkanExpatHub',
-  description: 'Приходи, документи и ДДС праг за чужденци с дейност в България.',
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: { default: t.meta.title, template: `%s — ${t.meta.title}` }, description: t.meta.description };
+}
+
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: '#0f766e',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { locale, t } = await getI18n();
   return (
-    <html lang="bg">
-      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">{children}</body>
+    <html lang={locale}>
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased">
+        <I18nProvider locale={locale} dict={t}>
+          {children}
+        </I18nProvider>
+      </body>
     </html>
   );
 }
