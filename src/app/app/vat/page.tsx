@@ -237,9 +237,15 @@ export default async function VatPage({ searchParams }: { searchParams: Search }
                       <td className="text-center" title={inRolling ? 'Брои се за 12 месеца' : 'Не се брои'}>{inRolling ? '✓' : '–'}</td>
                       {canWrite ? (
                         <td className="space-x-3 text-right whitespace-nowrap">
-                          <Link href={`/app/entries/${e.id}/edit`} className="text-teal-700 hover:underline">
-                            Редактирай
-                          </Link>
+                          {e.status === 'ai_draft' && e.source === 'ai' ? (
+                            <Link href={`/app/ai?draft=${e.id}`} className="text-violet-700 hover:underline">
+                              Прегледай
+                            </Link>
+                          ) : (
+                            <Link href={`/app/entries/${e.id}/edit`} className="text-teal-700 hover:underline">
+                              Редактирай
+                            </Link>
+                          )}
                           <DeleteEntryButton id={e.id} label={e.counterparty_name ?? formatDate(e.tax_event_date)} />
                         </td>
                       ) : null}
