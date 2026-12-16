@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
+import { AlertTriangle, ArrowLeft, MailCheck } from 'lucide-react';
 import { getI18n } from '@/i18n/server';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { Button, ButtonLink, Card, Logo, Notice } from '@/components/ui';
 
 // Страница за потвърждение от имейла. Токенът се изразходва чак при натискане
 // на бутона (POST), за да не го "изядат" скенерите на линкове в пощата.
@@ -16,32 +18,39 @@ export default async function ConfirmPage({ searchParams }: { searchParams: Sear
   const valid = Boolean(token_hash && type);
 
   return (
-    <main className="relative mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <div className="absolute right-6 top-6">
+    <main className="mx-auto flex min-h-screen max-w-md flex-col px-6 py-6">
+      <header className="flex items-center justify-between gap-4">
+        <Logo href="/" />
         <LanguageSwitcher />
-      </div>
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-xl font-semibold text-slate-900">{t.confirm.title}</h1>
-        {error ? (
-          <p className="mt-3 text-sm text-red-700">{t.confirm.invalid}</p>
-        ) : valid ? (
-          <>
-            <p className="mt-3 text-sm text-slate-600">{t.confirm.text}</p>
-            <form action="/auth/confirm/verify" method="post" className="mt-6">
-              <input type="hidden" name="token_hash" value={token_hash} />
-              <input type="hidden" name="type" value={type} />
-              {g ? <input type="hidden" name="g" value={g} /> : null}
-              <button type="submit" className="w-full rounded-lg bg-teal-700 px-4 py-2.5 font-medium text-white hover:bg-teal-800">
-                {t.confirm.button}
-              </button>
-            </form>
-          </>
-        ) : (
-          <p className="mt-3 text-sm text-red-700">{t.confirm.missing}</p>
-        )}
-        <a href="/app" className="mt-6 inline-block text-sm text-teal-700 hover:underline">
-          {t.confirm.back}
-        </a>
+      </header>
+      <div className="flex flex-1 items-center">
+        <Card className="w-full animate-pop p-8 sm:p-8">
+          <span className="grid h-14 w-14 place-items-center rounded-2xl bg-sage-soft text-olive">
+            <MailCheck aria-hidden="true" className="h-7 w-7" strokeWidth={1.8} />
+          </span>
+          <h1 className="mt-5 font-display text-2xl font-semibold text-forest">{t.confirm.title}</h1>
+          {error || !valid ? (
+            <Notice tone="danger" role="alert" className="mt-4" icon={<AlertTriangle aria-hidden="true" className="h-5 w-5" />}>
+              {error ? t.confirm.invalid : t.confirm.missing}
+            </Notice>
+          ) : (
+            <>
+              <p className="mt-2 text-sm leading-relaxed text-muted">{t.confirm.text}</p>
+              <form action="/auth/confirm/verify" method="post" className="mt-7">
+                <input type="hidden" name="token_hash" value={token_hash} />
+                <input type="hidden" name="type" value={type} />
+                {g ? <input type="hidden" name="g" value={g} /> : null}
+                <Button type="submit" size="lg" block>
+                  {t.confirm.button}
+                </Button>
+              </form>
+            </>
+          )}
+          <ButtonLink href="/app" variant="quiet" size="sm" className="mt-5">
+            <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+            {t.confirm.back.replace('← ', '')}
+          </ButtonLink>
+        </Card>
       </div>
     </main>
   );

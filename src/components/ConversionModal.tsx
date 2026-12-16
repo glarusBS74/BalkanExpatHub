@@ -6,6 +6,8 @@ import type { ConversionReason } from '@/lib/trial';
 import { Turnstile } from '@/components/Turnstile';
 import { useI18n } from '@/i18n/client';
 import { fmt } from '@/i18n/format';
+import { KeyRound, Leaf, MailCheck, Wand2, X } from 'lucide-react';
+import { Button, Spinner, cx, fieldClass, labelClass } from '@/components/ui';
 
 interface ConversionContextValue {
   open: (reason: ConversionReason) => void;
@@ -86,35 +88,49 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
   }
 
   const sending = phase.kind === 'sending';
-  const input = 'mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 focus:border-teal-600 focus:outline-none';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+      className="fixed inset-0 z-50 flex animate-fade items-end justify-center bg-forest/35 p-0 backdrop-blur-sm sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="conversion-title"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="max-h-[95vh] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-6 shadow-xl">
+      <div className="max-h-[94vh] w-full max-w-md animate-pop overflow-y-auto rounded-t-[1.75rem] border border-line bg-paper p-6 shadow-lift sm:rounded-[1.75rem] sm:p-7">
         <div className="flex items-start justify-between gap-4">
-          <h2 id="conversion-title" className="text-lg font-semibold text-slate-900">
-            {copy.title}
-          </h2>
-          <button onClick={onClose} className="text-slate-400 hover:text-slate-700" aria-label={t.common.close}>
-            ✕
+          <span className="grid h-12 w-12 shrink-0 place-items-center rounded-2xl bg-sage-soft text-olive">
+            <Leaf aria-hidden="true" className="h-6 w-6 animate-sway" strokeWidth={1.8} />
+          </span>
+          <button
+            onClick={onClose}
+            className="grid h-11 w-11 cursor-pointer place-items-center rounded-2xl text-muted transition-all duration-300 hover:rotate-90 hover:bg-sage-soft hover:text-forest"
+            aria-label={t.common.close}
+          >
+            <X aria-hidden="true" className="h-5 w-5" />
           </button>
         </div>
-        <p className="mt-2 text-sm text-slate-600">{copy.text}</p>
+        <h2 id="conversion-title" className="mt-4 font-display text-xl font-semibold text-forest">
+          {copy.title}
+        </h2>
+        <p className="mt-2 text-sm leading-relaxed text-muted">{copy.text}</p>
 
         {phase.kind === 'email_sent' ? (
-          <div className="mt-6 rounded-lg bg-teal-50 p-4 text-sm text-teal-900" role="status">
-            <p className="font-medium">{t.conversion.emailSentTitle}</p>
-            <p className="mt-1">{fmt(t.conversion.emailSentText, { email: phase.email })}</p>
+          <div className="mt-6 animate-pop rounded-2xl border border-sage/60 bg-sage-soft/70 p-5 text-sm text-forest" role="status">
+            <MailCheck aria-hidden="true" className="h-7 w-7 text-olive" strokeWidth={1.8} />
+            <p className="mt-2 font-display text-base font-semibold">{t.conversion.emailSentTitle}</p>
+            <p className="mt-1 leading-relaxed">{fmt(t.conversion.emailSentText, { email: phase.email })}</p>
           </div>
         ) : (
           <>
-            <div className="mt-5 grid grid-cols-2 rounded-lg bg-slate-100 p-1 text-sm" role="tablist">
+            <div className="relative mt-6 grid grid-cols-2 rounded-2xl bg-cream p-1 text-sm" role="tablist">
+              <span
+                aria-hidden="true"
+                className={cx(
+                  'absolute inset-y-1 left-1 w-[calc(50%-0.25rem)] rounded-xl bg-paper shadow-soft transition-transform duration-300 ease-out-soft',
+                  mode === 'magic' && 'translate-x-full',
+                )}
+              />
               {(['password', 'magic'] as const).map((m) => (
                 <button
                   key={m}
@@ -122,16 +138,20 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
                   role="tab"
                   aria-selected={mode === m}
                   onClick={() => setMode(m)}
-                  className={`rounded-md px-3 py-1.5 ${mode === m ? 'bg-white font-medium shadow-sm' : 'text-slate-600'}`}
+                  className={cx(
+                    'relative z-10 flex h-11 cursor-pointer items-center justify-center gap-2 rounded-xl font-semibold transition-colors duration-300',
+                    mode === m ? 'text-forest' : 'text-muted hover:text-forest',
+                  )}
                 >
+                  {m === 'password' ? <KeyRound aria-hidden="true" className="h-4 w-4" /> : <Wand2 aria-hidden="true" className="h-4 w-4" />}
                   {m === 'password' ? t.conversion.tabPassword : t.conversion.tabMagic}
                 </button>
               ))}
             </div>
 
-            <form onSubmit={submit} className="mt-4 space-y-3">
-              <label className="block text-sm">
-                <span className="text-slate-700">{t.conversion.email}</span>
+            <form onSubmit={submit} className="mt-5 space-y-4">
+              <label className={labelClass}>
+                {t.conversion.email}
                 <input
                   ref={emailRef}
                   type="email"
@@ -139,12 +159,12 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
                   autoComplete="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className={input}
+                  className={fieldClass}
                 />
               </label>
               {mode === 'password' ? (
-                <label className="block text-sm">
-                  <span className="text-slate-700">{t.conversion.password}</span>
+                <label className={labelClass}>
+                  {t.conversion.password}
                   <input
                     type="password"
                     required
@@ -153,28 +173,25 @@ function ConversionModal({ reason, onClose }: { reason: ConversionReason; onClos
                     autoComplete="new-password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    className={input}
+                    className={fieldClass}
                   />
                 </label>
               ) : (
-                <p className="text-xs text-slate-500">{t.conversion.magicHint}</p>
+                <p className="rounded-xl bg-cream px-4 py-3 text-sm text-muted">{t.conversion.magicHint}</p>
               )}
 
               {phase.kind === 'error' ? (
-                <p className="text-sm text-red-700" role="alert">
+                <p className="animate-pop rounded-xl bg-brick-soft px-4 py-2.5 text-sm text-brick" role="alert">
                   {phase.message}
                 </p>
               ) : null}
 
               {mode === 'password' ? <Turnstile language={locale} onToken={setCaptchaToken} /> : null}
 
-              <button
-                type="submit"
-                disabled={sending}
-                className="w-full rounded-lg bg-teal-700 px-4 py-2.5 font-medium text-white hover:bg-teal-800 disabled:opacity-60"
-              >
+              <Button type="submit" size="lg" block disabled={sending}>
+                {sending ? <Spinner /> : null}
                 {sending ? t.conversion.sending : mode === 'password' ? t.conversion.submitPassword : t.conversion.submitMagic}
-              </button>
+              </Button>
             </form>
           </>
         )}

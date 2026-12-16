@@ -1,10 +1,11 @@
-import Link from 'next/link';
+import { ArrowLeft } from 'lucide-react';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getSupabase } from '@/lib/session.server';
 import { getI18n } from '@/i18n/server';
 import { EditEntryForm } from '@/components/EditEntryForm';
 import { VatDisclaimer } from '@/components/VatDisclaimer';
+import { ButtonLink, Card, PageHeader } from '@/components/ui';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.entry.editTitle };
@@ -49,12 +50,13 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
   const amount = entry.amount_original ?? (currency === 'BGN' ? entry.amount_bgn : entry.amount_eur) ?? '';
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4">
-      <Link href="/app/vat" className="text-sm text-teal-700 hover:underline">
-        ← {t.nav.vat}
-      </Link>
-      <h1 className="text-xl font-semibold text-slate-900">{t.entry.editTitle}</h1>
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+    <>
+      <ButtonLink href="/app/vat" variant="quiet" size="sm" className="w-fit">
+        <ArrowLeft aria-hidden="true" className="h-4 w-4" />
+        {t.nav.vat}
+      </ButtonLink>
+      <PageHeader title={t.entry.editTitle} />
+      <Card>
         <EditEntryForm
           id={entry.id}
           defaults={{
@@ -70,9 +72,9 @@ export default async function EditEntryPage({ params }: { params: Promise<{ id: 
             counts_toward_vat: entry.counts_toward_vat,
           }}
         />
-        <p className="mt-4 text-xs text-slate-500">{t.entry.editHint}</p>
-      </section>
+        <p className="mt-5 text-xs leading-relaxed text-muted">{t.entry.editHint}</p>
+      </Card>
       <VatDisclaimer compact />
-    </div>
+    </>
   );
 }

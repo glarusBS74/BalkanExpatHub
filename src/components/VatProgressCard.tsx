@@ -1,13 +1,14 @@
 import { ALERT_STEPS, type PeriodResult, type VatLevel } from '@/lib/vat';
 import { getI18n } from '@/i18n/server';
 import { fmt, formatDate, formatMoney, formatNumber, plural } from '@/i18n/format';
+import { Badge, Card } from '@/components/ui';
 
-export const LEVEL_STYLE: Record<VatLevel, { bar: string; badge: string }> = {
-  ok: { bar: 'bg-teal-600', badge: 'bg-teal-50 text-teal-800' },
-  notice: { bar: 'bg-yellow-500', badge: 'bg-yellow-50 text-yellow-800' },
-  warning: { bar: 'bg-orange-500', badge: 'bg-orange-50 text-orange-800' },
-  critical: { bar: 'bg-red-600', badge: 'bg-red-50 text-red-800' },
-  exceeded: { bar: 'bg-red-800', badge: 'bg-red-100 text-red-900' },
+export const LEVEL_STYLE: Record<VatLevel, { bar: string; tone: 'olive' | 'ochre' | 'clay' | 'brick' }> = {
+  ok: { bar: 'bg-olive', tone: 'olive' },
+  notice: { bar: 'bg-[#b88a2c]', tone: 'ochre' },
+  warning: { bar: 'bg-[#b5652a]', tone: 'clay' },
+  critical: { bar: 'bg-brick', tone: 'brick' },
+  exceeded: { bar: 'bg-brick', tone: 'brick' },
 };
 
 export async function VatProgressCard({
@@ -29,37 +30,50 @@ export async function VatProgressCard({
   const money = (v: number, c: 'EUR' | 'BGN') => formatMoney(v, c, locale);
   const pct = (v: number) => formatNumber(v, locale);
 
+  const rows: Array<[string, string]> = [
+    [t.vat.ofThresholdEur, fmt(t.vat.pctOf, { pct: pct(period.pctEur), amount: money(thresholdEur, 'EUR') })],
+    [t.vat.ofThresholdBgn, fmt(t.vat.pctOf, { pct: pct(period.pctBgn), amount: money(thresholdBgn, 'BGN') })],
+    [t.vat.remaining, `${money(period.remainingEur, 'EUR')} / ${money(period.remainingBgn, 'BGN')}`],
+  ];
+  if (period.projectedYearEndEur !== null) rows.push([t.vat.projectedYearEnd, money(period.projectedYearEndEur, 'EUR')]);
+  rows.push([
+    t.vat.projectedCrossing,
+    period.level === 'exceeded'
+      ? t.vat.crossingReached
+      : period.projectedCrossingDate
+        ? `~ ${formatDate(period.projectedCrossingDate, locale)}`
+        : t.vat.crossingNone,
+  ]);
+
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5" data-testid={testId}>
+    <Card data-testid={testId}>
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">{title}</h2>
-          <p className="text-xs text-slate-500">
+          <h2 className="font-display text-lg font-semibold text-forest">{title}</h2>
+          <p className="mt-0.5 text-xs text-muted">
             {formatDate(period.from, locale)} – {formatDate(period.to, locale)} · {plural(locale, period.count, t.vat.incomeCount)}
           </p>
         </div>
-        <span className={`whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium ${style.badge}`}>
-          {t.vat.levels[period.level]}
-        </span>
+        <Badge tone={style.tone}>{t.vat.levels[period.level]}</Badge>
       </div>
 
-      <p className="mt-4 text-2xl font-semibold text-slate-900">{money(period.totalEur, 'EUR')}</p>
-      <p className="text-sm text-slate-600">{money(period.totalBgn, 'BGN')}</p>
+      <p className="mt-5 font-display text-4xl font-semibold tabular-nums text-forest">{money(period.totalEur, 'EUR')}</p>
+      <p className="mt-0.5 text-sm tabular-nums text-muted">{money(period.totalBgn, 'BGN')}</p>
 
       <div
-        className="relative mt-4 h-3 w-full overflow-hidden rounded-full bg-slate-100"
+        className="relative mt-5 h-3.5 w-full overflow-hidden rounded-full bg-sage-soft"
         role="progressbar"
         aria-valuenow={period.pct}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-label={`${title}: ${pct(period.pct)}%`}
       >
-        <div className={`h-full ${style.bar}`} style={{ width: `${width}%` }} />
+        <div className={`h-full origin-left animate-grow rounded-full ${style.bar}`} style={{ width: `${width}%` }} />
         {ALERT_STEPS.map((s) => (
-          <span key={s} className="absolute top-0 h-full w-px bg-slate-400/70" style={{ left: `${s}%` }} />
+          <span key={s} className="absolute top-0 h-full w-0.5 bg-paper/90" style={{ left: `${s}%` }} />
         ))}
       </div>
-      <div className="relative mt-1 h-4 text-[10px] text-slate-400" aria-hidden="true">
+      <div className="relative mt-1.5 h-4 text-[11px] font-semibold text-muted" aria-hidden="true">
         {ALERT_STEPS.map((s) => (
           <span key={s} className="absolute -translate-x-1/2" style={{ left: `${s}%` }}>
             {s}%
@@ -67,34 +81,14 @@ export async function VatProgressCard({
         ))}
       </div>
 
-      <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
-        <dt>{t.vat.ofThresholdEur}</dt>
-        <dd className="text-right font-medium text-slate-900">
-          {fmt(t.vat.pctOf, { pct: pct(period.pctEur), amount: money(thresholdEur, 'EUR') })}
-        </dd>
-        <dt>{t.vat.ofThresholdBgn}</dt>
-        <dd className="text-right font-medium text-slate-900">
-          {fmt(t.vat.pctOf, { pct: pct(period.pctBgn), amount: money(thresholdBgn, 'BGN') })}
-        </dd>
-        <dt>{t.vat.remaining}</dt>
-        <dd className="text-right font-medium text-slate-900">
-          {money(period.remainingEur, 'EUR')} / {money(period.remainingBgn, 'BGN')}
-        </dd>
-        {period.projectedYearEndEur !== null ? (
-          <>
-            <dt>{t.vat.projectedYearEnd}</dt>
-            <dd className="text-right font-medium text-slate-900">{money(period.projectedYearEndEur, 'EUR')}</dd>
-          </>
-        ) : null}
-        <dt>{t.vat.projectedCrossing}</dt>
-        <dd className="text-right font-medium text-slate-900">
-          {period.level === 'exceeded'
-            ? t.vat.crossingReached
-            : period.projectedCrossingDate
-              ? `~ ${formatDate(period.projectedCrossingDate, locale)}`
-              : t.vat.crossingNone}
-        </dd>
+      <dl className="mt-4 divide-y divide-line/70 text-sm">
+        {rows.map(([k, v]) => (
+          <div key={k} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="text-muted">{k}</dt>
+            <dd className="text-right font-semibold tabular-nums text-ink">{v}</dd>
+          </div>
+        ))}
       </dl>
-    </section>
+    </Card>
   );
 }

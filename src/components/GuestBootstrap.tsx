@@ -2,8 +2,10 @@
 
 import { useCallback, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { AlertTriangle } from 'lucide-react';
 import { Turnstile } from '@/components/Turnstile';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
+import { LogoMark } from '@/components/ui';
 import { useI18n } from '@/i18n/client';
 
 // Влиза автоматично като гост при първо отваряне. Сесията се създава от
@@ -42,17 +44,22 @@ export function GuestBootstrap() {
   );
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4 px-6">
+    <main className="relative flex min-h-screen flex-col items-center justify-center gap-6 px-6">
       <LanguageSwitcher className="absolute right-4 top-4" />
+      <LogoMark className={`h-16 w-16 ${error ? '' : 'animate-sway'}`} />
       {error ? (
-        <p className="max-w-md text-center text-sm text-red-700" role="alert">
-          {error}
+        <p className="flex max-w-md animate-pop items-start gap-2 rounded-2xl bg-brick-soft px-5 py-4 text-center text-sm text-brick" role="alert">
+          <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0" /> {error}
         </p>
       ) : (
-        <p className="flex items-center gap-2 text-slate-600" role="status">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-teal-600 border-t-transparent" aria-hidden="true" />
-          {t.guest.preparing}
-        </p>
+        <div className="flex flex-col items-center gap-4" role="status">
+          <p className="font-display text-lg text-forest">{t.guest.preparing}</p>
+          <span className="flex gap-1.5" aria-hidden="true">
+            {[0, 1, 2].map((i) => (
+              <span key={i} className="h-2 w-2 animate-bounce rounded-full bg-olive" style={{ animationDelay: `${i * 140}ms` }} />
+            ))}
+          </span>
+        </div>
       )}
       <Turnstile language={locale} onToken={(token) => void start(token)} onError={() => setError(t.guest.captchaLoad)} />
     </main>

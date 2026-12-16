@@ -1,4 +1,4 @@
-import Link from 'next/link';
+import { CheckCircle2, FileText, Sparkles } from 'lucide-react';
 import type { Metadata } from 'next';
 import { getSessionUser, getSupabase } from '@/lib/session.server';
 import { getCurrentTrial } from '@/lib/trial.server';
@@ -8,6 +8,7 @@ import { fmt, formatDate, formatMoney } from '@/i18n/format';
 import { AiDisclaimer } from '@/components/AiDisclaimer';
 import { AiDocumentUpload } from '@/components/AiDocumentUpload';
 import { AiDraftReview, type AiDraftView } from '@/components/AiDraftReview';
+import { ArrowRight, Badge, ButtonLink, Card, CardTitle, Notice, PageHeader } from '@/components/ui';
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getI18n()).t.nav.ai };
@@ -96,65 +97,79 @@ export default async function AiPage({ searchParams }: { searchParams: Search })
 
   return (
     <>
-      <header>
-        <h1 className="text-xl font-semibold text-slate-900">{t.ai.title}</h1>
-        <p className="text-sm text-slate-500">{t.ai.subtitle}</p>
-      </header>
+      <PageHeader title={t.ai.title} subtitle={t.ai.subtitle} />
 
       {reviewed === 'confirmed' ? (
-        <div className="rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm text-teal-900" role="status">
-          {t.ai.reviewedConfirmed}{' '}
-          <Link href="/app/vat" className="underline">
-            {t.ai.viewVat}
-          </Link>
-        </div>
+        <Notice tone="success" icon={<CheckCircle2 aria-hidden="true" className="h-5 w-5" />}>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <span>{t.ai.reviewedConfirmed}</span>
+            <ButtonLink href="/app/vat" variant="secondary" size="sm" className="group/link">
+              {t.ai.viewVat.replace(' →', '')}
+              <ArrowRight />
+            </ButtonLink>
+          </div>
+        </Notice>
       ) : reviewed === 'rejected' ? (
-        <div className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 text-sm text-slate-700" role="status">
-          {t.ai.reviewedRejected}
-        </div>
+        <Notice>{t.ai.reviewedRejected}</Notice>
       ) : null}
-
-      <AiDisclaimer />
 
       {selected ? (
         <AiDraftReview draft={toView(selected)} readOnly={readOnly} />
       ) : draftId ? (
-        <p className="text-sm text-slate-500">{t.ai.draftNotFound}</p>
+        <Notice>{t.ai.draftNotFound}</Notice>
       ) : null}
 
-      <AiDocumentUpload trial={trial} readOnly={readOnly} />
+      <div className="grid gap-5 lg:grid-cols-5">
+        <div className="lg:col-span-3">
+          <AiDocumentUpload trial={trial} readOnly={readOnly} />
+        </div>
+        <Card className="lg:col-span-2">
+          <CardTitle>{fmt(t.ai.draftsTitle, { n: drafts.length })}</CardTitle>
+          {drafts.length === 0 ? (
+            <p className="mt-4 rounded-2xl border border-dashed border-sage/70 px-4 py-8 text-center text-sm text-muted">
+              {t.ai.draftsEmpty}
+            </p>
+          ) : (
+            <ul className="mt-4 space-y-2">
+              {drafts.map((d) => {
+                const active = d.id === selected?.id;
+                return (
+                  <li key={d.id}>
+                    <ButtonLink
+                      href={`/app/ai?draft=${d.id}`}
+                      variant={active ? 'secondary' : 'ghost'}
+                      block
+                      className="h-auto justify-between whitespace-normal px-4 py-3 text-left"
+                    >
+                      <span className="flex min-w-0 items-center gap-3">
+                        <FileText aria-hidden="true" className="h-5 w-5 shrink-0 text-olive" strokeWidth={1.8} />
+                        <span className="min-w-0">
+                          <span className="block truncate">{d.counterparty_name ?? t.ai.noCounterparty}</span>
+                          <span className="block text-xs font-normal text-muted">
+                            {formatDate(d.tax_event_date ?? d.issue_date, locale)} ·{' '}
+                            {d.amount_eur != null
+                              ? formatMoney(Number(d.amount_eur), 'EUR', locale)
+                              : d.amount_original != null
+                                ? `${d.amount_original} ${d.original_currency}`
+                                : t.ai.noAmount}
+                          </span>
+                        </span>
+                      </span>
+                      {active ? (
+                        <Badge>{t.ai.reviewing}</Badge>
+                      ) : (
+                        <Sparkles aria-hidden="true" className="h-4 w-4 shrink-0 text-olive" />
+                      )}
+                    </ButtonLink>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </Card>
+      </div>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-4">
-        <h2 className="text-sm font-semibold text-slate-900">{fmt(t.ai.draftsTitle, { n: drafts.length })}</h2>
-        {drafts.length === 0 ? (
-          <p className="mt-2 text-sm text-slate-500">{t.ai.draftsEmpty}</p>
-        ) : (
-          <ul className="mt-2 divide-y divide-slate-100 text-sm">
-            {drafts.map((d) => (
-              <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
-                <span>
-                  {d.counterparty_name ?? t.ai.noCounterparty}
-                  {d.document_number ? <span className="text-slate-400"> · № {d.document_number}</span> : null}
-                  <span className="block text-xs text-slate-500">
-                    {formatDate(d.tax_event_date ?? d.issue_date, locale)} ·{' '}
-                    {d.amount_eur != null
-                      ? formatMoney(Number(d.amount_eur), 'EUR', locale)
-                      : d.amount_original != null
-                        ? `${d.amount_original} ${d.original_currency}`
-                        : t.ai.noAmount}
-                  </span>
-                </span>
-                <Link
-                  href={`/app/ai?draft=${d.id}`}
-                  className={`rounded-lg px-3 py-1 text-sm ${d.id === selected?.id ? 'bg-violet-100 text-violet-900' : 'text-violet-700 hover:underline'}`}
-                >
-                  {d.id === selected?.id ? t.ai.reviewing : t.common.review}
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+      <AiDisclaimer />
     </>
   );
 }

@@ -1,16 +1,164 @@
 @import 'tailwindcss';
 
-/* Системен шрифт — без изтегляне на уеб шрифтове (по-бързо зареждане). */
+/* =============================================================================
+   BalkanExpatHub — натурална дизайн система
+   Палитра (зададена): #EBEBD8 крем · #637545 маслина · #455230 гора · #9BA685 шалфей
+   Контраст (WCAG): бял/маслина 5.05 · гора/крем 6.96 · мастило/крем 11.2 ·
+   приглушен/хартия 5.6. Шалфеят (2.1:1 на крем) е само декоративен — никога текст.
+   ============================================================================= */
 @theme {
-  --font-sans: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  /* зададената палитра */
+  --color-cream: #ebebd8;
+  --color-olive: #637545;
+  --color-forest: #455230;
+  --color-sage: #9ba685;
+
+  /* производни (за повърхности, текст и линии) */
+  --color-paper: #f7f7ee;      /* карти — по-светла крем */
+  --color-ink: #2a3120;        /* основен текст */
+  --color-muted: #5c6650;      /* второстепенен текст (≥5:1) */
+  --color-line: #d8dcc3;       /* рамки */
+  --color-sage-soft: #dde3cc;  /* меки фонове, активни състояния */
+  --color-olive-deep: #536238; /* hover на маслина */
+
+  /* земни тонове за ДДС нивата (текст ≥4.9:1 върху своя фон) */
+  --color-ochre: #8a5a12;
+  --color-ochre-soft: #f5ebd0;
+  --color-clay: #9a4a1c;
+  --color-clay-soft: #f4e1d2;
+  --color-brick: #8f2c20;
+  --color-brick-soft: #f4dad4;
+
+  --font-sans: var(--font-nunito), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-lora), ui-serif, Georgia, serif;
+
+  --radius-soft: 1.25rem;
+  --shadow-soft: 0 1px 2px rgb(69 82 48 / 0.06), 0 8px 24px -12px rgb(69 82 48 / 0.18);
+  --shadow-lift: 0 2px 4px rgb(69 82 48 / 0.08), 0 18px 36px -16px rgb(69 82 48 / 0.32);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);   /* плавно забавяне */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);  /* лек „отскок“ */
+
+  --animate-rise: rise 520ms var(--ease-out-soft) both;
+  --animate-fade: fade 360ms var(--ease-out-soft) both;
+  --animate-pop: pop 320ms var(--ease-spring) both;
+  --animate-grow: grow 900ms var(--ease-out-soft) both;
+  --animate-sway: sway 6s ease-in-out infinite;
+
+  @keyframes rise {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes pop {
+    from { opacity: 0; transform: translateY(6px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes grow {
+    from { transform: scaleX(0); }
+    to { transform: scaleX(1); }
+  }
+  @keyframes sway {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+  }
 }
 
 html {
   -webkit-text-size-adjust: 100%;
+  background: var(--color-cream);
+  color: var(--color-ink);
+  scroll-behavior: smooth;
 }
 
-/* Видим фокус за навигация с клавиатура */
+body {
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  line-height: 1.55;
+  /* едва забележима „хартиена“ текстура: два меки светли петна */
+  background:
+    radial-gradient(1200px 600px at 10% -10%, rgb(255 255 255 / 0.45), transparent 60%),
+    radial-gradient(900px 500px at 110% 10%, rgb(155 166 133 / 0.16), transparent 60%),
+    var(--color-cream);
+  background-attachment: fixed;
+}
+
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+::selection {
+  background: var(--color-sage-soft);
+  color: var(--color-ink);
+}
+
+/* Видим, мек фокус за клавиатура */
 :focus-visible {
-  outline: 2px solid #0f766e;
-  outline-offset: 2px;
+  outline: 2px solid var(--color-olive);
+  outline-offset: 3px;
+  border-radius: 0.75rem;
+}
+
+/* Последователно (stagger) появяване на децата на .stagger */
+.stagger > * {
+  animation: var(--animate-rise);
+}
+.stagger > *:nth-child(2) { animation-delay: 60ms; }
+.stagger > *:nth-child(3) { animation-delay: 120ms; }
+.stagger > *:nth-child(4) { animation-delay: 180ms; }
+.stagger > *:nth-child(5) { animation-delay: 240ms; }
+.stagger > *:nth-child(6) { animation-delay: 300ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 340ms; }
+
+/* Мек светлинен ореол, който следва курсора (виж PointerGlow) */
+[data-glow] {
+  position: relative;
+  isolation: isolate;
+}
+[data-glow]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 300ms var(--ease-out-soft);
+  background: radial-gradient(
+    240px circle at var(--glow-x, 50%) var(--glow-y, 50%),
+    rgb(155 166 133 / 0.22),
+    transparent 65%
+  );
+  z-index: -1;
+}
+[data-glow]:hover::after {
+  opacity: 1;
+}
+
+/* Бутоните „светват“ леко от мястото, където е курсорът */
+.btn-shine:hover {
+  background-image: radial-gradient(
+    120px circle at var(--glow-x, 50%) var(--glow-y, 50%),
+    rgb(255 255 255 / 0.18),
+    transparent 70%
+  );
+}
+
+/* Тиха лента за превъртане */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--color-sage) transparent;
+}
+
+/* Уважение към „намалено движение“ */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
 }
