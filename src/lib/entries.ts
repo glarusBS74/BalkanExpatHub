@@ -5,16 +5,13 @@ export const ENTRY_STATUSES = ['confirmed', 'ai_draft', 'rejected'] as const;
 export type EntryType = (typeof ENTRY_TYPES)[number];
 export type EntryStatus = (typeof ENTRY_STATUSES)[number];
 
-export const ENTRY_TYPE_LABEL: Record<EntryType, string> = {
-  income: 'Приход',
-  document: 'Документ',
-  expense: 'Разход',
-};
-export const ENTRY_STATUS_LABEL: Record<EntryStatus, string> = {
-  confirmed: 'Потвърден',
-  ai_draft: 'AI чернова',
-  rejected: 'Отхвърлен',
-};
+/** Кодове за грешки — текстът идва от речника (entry.errors). */
+export type EntryFormError =
+  | 'invalid_type'
+  | 'invalid_status'
+  | 'invalid_amount'
+  | 'invalid_date'
+  | 'invalid_issue_date';
 
 export interface EntryInput {
   entry_type: EntryType;
@@ -28,6 +25,7 @@ export interface EntryInput {
   document_number: string | null;
   counterparty_name: string | null;
   description: string | null;
+  counts_toward_vat: boolean;
 }
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -35,7 +33,7 @@ const str = (fd: FormData, k: string, max: number) => String(fd.get(k) ?? '').tr
 
 export function parseEntryForm(fd: FormData, defaults: { status?: EntryStatus } = {}):
   | { ok: true; value: EntryInput }
-  | { ok: false; message: string } {
+  | { ok: false; code: EntryFormError } {
   const entryType = String(fd.get('entry_type') ?? 'income') as EntryType;
   const status = String(fd.get('status') ?? defaults.status ?? 'confirmed') as EntryStatus;
   const currency = fd.get('currency') === 'BGN' ? 'BGN' : 'EUR';
@@ -43,13 +41,13 @@ export function parseEntryForm(fd: FormData, defaults: { status?: EntryStatus } 
   const taxDate = String(fd.get('tax_event_date') ?? '');
   const issueDate = String(fd.get('issue_date') ?? '') || null;
 
-  if (!ENTRY_TYPES.includes(entryType)) return { ok: false, message: 'Невалиден вид запис.' };
-  if (!ENTRY_STATUSES.includes(status)) return { ok: false, message: 'Невалиден статус.' };
+  if (!ENTRY_TYPES.includes(entryType)) return { ok: false, code: 'invalid_type' };
+  if (!ENTRY_STATUSES.includes(status)) return { ok: false, code: 'invalid_status' };
   if (!Number.isFinite(amount) || amount === 0 || Math.abs(amount) > 1e10) {
-    return { ok: false, message: 'Въведи сума, различна от 0 (отрицателна за кредитно известие).' };
+    return { ok: false, code: 'invalid_amount' };
   }
-  if (!DATE_RE.test(taxDate)) return { ok: false, message: 'Въведи дата на данъчното събитие.' };
-  if (issueDate && !DATE_RE.test(issueDate)) return { ok: false, message: 'Невалидна дата на издаване.' };
+  if (!DATE_RE.test(taxDate)) return { ok: false, code: 'invalid_date' };
+  if (issueDate && !DATE_RE.test(issueDate)) return { ok: false, code: 'invalid_issue_date' };
 
   const rounded = Math.round(amount * 100) / 100;
   return {
@@ -67,6 +65,8 @@ export function parseEntryForm(fd: FormData, defaults: { status?: EntryStatus } 
       document_number: str(fd, 'document_number', 100),
       counterparty_name: str(fd, 'counterparty_name', 200),
       description: str(fd, 'description', 1000),
+      // checkbox + скрито поле „false“ → взима се последната стойност
+      counts_toward_vat: fd.getAll('counts_toward_vat').map(String).pop() !== 'false',
     },
   };
 }

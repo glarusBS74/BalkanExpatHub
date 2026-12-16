@@ -31,18 +31,31 @@ export interface ExtractResult {
   usage: { input_tokens: number; output_tokens: number };
 }
 
+/** Какво се праща към Claude: изваден текст от PDF (най-евтино), PDF или снимка. */
+export type DocumentInput =
+  | { kind: 'text'; text: string; title: string }
+  | { kind: 'file'; data: Buffer; mediaType: AllowedMediaType };
+
+function toContentBlock(input: DocumentInput): Anthropic.Beta.BetaContentBlockParam {
+  if (input.kind === 'text') {
+    return {
+      type: 'document',
+      title: input.title.slice(0, 200),
+      source: { type: 'text', media_type: 'text/plain', data: input.text },
+    };
+  }
+  const base64 = input.data.toString('base64');
+  return input.mediaType === 'application/pdf'
+    ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } }
+    : { type: 'image', source: { type: 'base64', media_type: input.mediaType, data: base64 } };
+}
+
 export async function extractDocumentWithClaude(input: {
-  data: Buffer;
-  mediaType: AllowedMediaType;
+  document: DocumentInput;
   org: { name: string; eik?: string | null };
   note: string | null;
+  locale: string;
 }): Promise<ExtractResult> {
-  const base64 = input.data.toString('base64');
-  const fileBlock: Anthropic.Beta.BetaContentBlockParam =
-    input.mediaType === 'application/pdf'
-      ? { type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: base64 } }
-      : { type: 'image', source: { type: 'base64', media_type: input.mediaType, data: base64 } };
-
   const response = await getClient().beta.messages.parse({
     model: AI_EXTRACT_MODEL,
     max_tokens: 4096,
@@ -56,7 +69,7 @@ export async function extractDocumentWithClaude(input: {
     messages: [
       {
         role: 'user',
-        content: [fileBlock, { type: 'text', text: buildUserPrompt(input.org, input.note) }],
+        content: [toContentBlock(input.document), { type: 'text', text: buildUserPrompt(input.org, input.note, input.locale) }],
       },
     ],
   });

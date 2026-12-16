@@ -4,8 +4,10 @@ import { useActionState, useEffect, useRef } from 'react';
 import { addEntry, type EntryActionState } from '@/app/app/actions';
 import { useConversion } from '@/components/ConversionModal';
 import { EntryFields } from '@/components/EntryFields';
+import { useI18n } from '@/i18n/client';
 
 export function EntryForm({ organizationId, readOnly }: { organizationId: string; readOnly: boolean }) {
+  const { t } = useI18n();
   const { open } = useConversion();
   const [state, action, pending] = useActionState<EntryActionState, FormData>(addEntry, null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -18,7 +20,7 @@ export function EntryForm({ organizationId, readOnly }: { organizationId: string
 
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4">
-      <h2 className="text-sm font-semibold text-slate-900">Нов приход / документ</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{t.entry.newTitle}</h2>
       <form ref={formRef} action={action} className="mt-3 space-y-3">
         <input type="hidden" name="organization_id" value={organizationId} />
         <EntryFields disabled={readOnly} />
@@ -27,12 +29,20 @@ export function EntryForm({ organizationId, readOnly }: { organizationId: string
           disabled={pending || readOnly}
           className="rounded-lg bg-teal-700 px-4 py-2 text-sm font-medium text-white hover:bg-teal-800 disabled:opacity-50"
         >
-          {pending ? 'Запис…' : 'Добави'}
+          {pending ? t.common.adding : t.common.add}
         </button>
       </form>
-      {state && !state.ok ? <p className="mt-2 text-sm text-red-700">{state.message}</p> : null}
-      {state?.ok ? <p className="mt-2 text-sm text-teal-700">Записът е добавен.</p> : null}
-      {readOnly ? <p className="mt-2 text-xs text-slate-500">Само за четене — пробният период изтече.</p> : null}
+      {state && !state.ok ? (
+        <p className="mt-2 text-sm text-red-700" role="alert">
+          {t.entry.errors[state.code]}
+        </p>
+      ) : null}
+      {state?.ok ? (
+        <p className="mt-2 text-sm text-teal-700" role="status">
+          {t.entry.added}
+        </p>
+      ) : null}
+      {readOnly ? <p className="mt-2 text-xs text-slate-500">{t.entry.readOnlyExpired}</p> : null}
     </section>
   );
 }

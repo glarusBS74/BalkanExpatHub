@@ -28,6 +28,8 @@ export interface VatEntry {
   tax_event_date: ISODate | null;
   amount_eur: number | string | null;
   amount_bgn: number | string | null;
+  /** false = изключен от облагаемия оборот (липса на полето = брои се). */
+  counts_toward_vat?: boolean | null;
 }
 
 export interface Window {
@@ -120,7 +122,7 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const floor2 = (n: number) => Math.floor(n * 100 + 1e-9) / 100;
 
 export function isCountable(e: VatEntry): boolean {
-  return e.entry_type === 'income' && e.status === 'confirmed' && !!e.tax_event_date;
+  return e.entry_type === 'income' && e.status === 'confirmed' && !!e.tax_event_date && e.counts_toward_vat !== false;
 }
 
 export function inWindow(date: ISODate | null, w: Window): boolean {
@@ -232,22 +234,4 @@ export function computeVatTracking(input: {
     dailyRunRateEur: round2(dailyRunRateEur),
     overallLevel: maxLevel(calendarYear.level, rolling12m.level),
   };
-}
-
-// ---------------------------------------------------------------------------
-// Форматиране
-// ---------------------------------------------------------------------------
-export function formatMoney(value: number, currency: 'EUR' | 'BGN'): string {
-  return new Intl.NumberFormat('bg-BG', {
-    style: 'currency',
-    currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  }).format(value);
-}
-
-export function formatDate(iso: ISODate | null): string {
-  if (!iso) return '—';
-  const [y, m, d] = iso.split('-');
-  return `${d}.${m}.${y}`;
 }

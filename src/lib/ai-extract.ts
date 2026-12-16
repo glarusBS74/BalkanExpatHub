@@ -11,6 +11,28 @@ export const ALLOWED_MEDIA_TYPES = ['application/pdf', 'image/jpeg', 'image/png'
 export type AllowedMediaType = (typeof ALLOWED_MEDIA_TYPES)[number];
 /** Ограничение за разход и време: PDF се таксува по страници, снимките по пиксели. */
 export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+/** Повече страници → отказ (контрол на разхода; фактурите са 1–3 страници). */
+export const MAX_PDF_PAGES = 10;
+/** Под толкова букви/цифри текстовият слой се счита за неизползваем (сканиран PDF). */
+export const MIN_PDF_TEXT_CHARS = 120;
+
+export type PdfInputStrategy = 'text' | 'pdf' | 'too_many_pages' | 'unreadable';
+
+/**
+ * Икономия на токени: PDF с текстов слой се праща като текст (много по-евтино
+ * от PDF, който Claude обработва като текст + изображение на всяка страница).
+ * Сканиран PDF без текст се праща като PDF.
+ */
+export function choosePdfInput(pages: number, text: string | null): PdfInputStrategy {
+  if (pages <= 0) return 'unreadable';
+  if (pages > MAX_PDF_PAGES) return 'too_many_pages';
+  const meaningful = (text ?? '').replace(/[^\p{L}\p{N}]/gu, '').length;
+  return meaningful >= MIN_PDF_TEXT_CHARS ? 'text' : 'pdf';
+}
+
+export function extensionFor(mediaType: AllowedMediaType): string {
+  return { 'application/pdf': 'pdf', 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[mediaType];
+}
 
 /** Структуриран изход, който Claude трябва да върне (structured outputs). */
 export const ExtractedDocumentSchema = z.object({
@@ -62,6 +84,8 @@ export interface DraftMetadata {
   file: { name: string; media_type: string; bytes: number } | null;
   usage: { input_tokens: number; output_tokens: number } | null;
   credit_source: string;
+  /** Как е изпратен документът към AI: изваден текст, PDF или снимка. */
+  input_mode?: 'text' | 'pdf' | 'image';
 }
 
 /** Отговор на POST /api/ai/extract-document. */
@@ -83,7 +107,9 @@ export type ExtractErrorCode =
   | 'ai_refused'
   | 'ai_unavailable'
   | 'ai_not_configured'
-  | 'draft_failed';
+  | 'draft_failed'
+  | 'too_many_pages'
+  | 'rate_limited';
 
 // -----------------------------------------------------------------------------
 // Промпт (стабилен текст → подходящ за prompt caching)
@@ -100,15 +126,23 @@ export const EXTRACT_SYSTEM_PROMPT = `Ти си помощник за първи
 - "currency" е ISO код (BGN, EUR, USD...). "лв." = BGN, "€" = EUR.
 - "direction": "income", ако потребителят (данните за него са дадени по-долу) е доставчик/издател; "expense", ако е получател/купувач; "unknown", ако не е ясно.
 - "counterparty_*" е ДРУГАТА страна (не потребителят). "counterparty_id" е ЕИК/БУЛСТАТ или ДДС номер, ако е посочен.
-- "suggested_category": кратка категория на български (напр. "Приходи от услуги", "Наем", "Софтуер и абонаменти", "Гориво").
+- "suggested_category": кратка категория на езика на отговора (напр. "Приходи от услуги", "Наем", "Софтуер и абонаменти", "Гориво").
 - "suggested_account": предложение за счетоводна сметка по НСС/сметкоплана, напр. "703 Приходи от продажби на услуги" или "602 Разходи за външни услуги"; null, ако не е уместно.
-- "vat_comment": 1–2 изречения на български за ДДС третирането (напр. дали документът съдържа ДДС, обратно начисляване, доставка към ЕС) и дали приходът вероятно се брои към прага от 51 130 € / 100 000 лв. по чл. 96 ЗДДС. Формулирай като подсказка, не като категоричен съвет.
+- "vat_comment": 1–2 изречения на езика на отговора за ДДС третирането (напр. дали документът съдържа ДДС, обратно начисляване, доставка към ЕС) и дали приходът вероятно се брои към прага от 51 130 € / 100 000 лв. по чл. 96 ЗДДС. Формулирай като подсказка, не като категоричен съвет.
 - "confidence": число от 0 до 1 — колко сигурен си в разчетените ключови полета (сума, дата, контрагент).
+- Текстовите полета ("description", "suggested_category", "vat_comment", "warnings") пиши на езика на отговора, посочен в заявката. Имената, номерата и сметките остават както са в документа.
 - Пиши кратко. Без допълнителен текст извън схемата.`;
 
-export function buildUserPrompt(org: { name: string; eik?: string | null }, note: string | null): string {
+const RESPONSE_LANGUAGE: Record<string, string> = { bg: 'български', en: 'English', ru: 'русский', de: 'Deutsch' };
+
+export function buildUserPrompt(
+  org: { name: string; eik?: string | null },
+  note: string | null,
+  locale: string = 'bg',
+): string {
   const lines = [
     `Данни за потребителя (собственик на документите): ${org.name}${org.eik ? `, ЕИК ${org.eik}` : ''}.`,
+    `Език на отговора: ${RESPONSE_LANGUAGE[locale] ?? RESPONSE_LANGUAGE.bg}.`,
     note ? `Бележка от потребителя: ${note}` : null,
     'Разчети документа по-горе и върни полетата от схемата.',
   ];

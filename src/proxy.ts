@@ -6,5 +6,6 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)'],
+  // Само там, където има сесия — началната страница и статичните файлове не минават през proxy.
+  matcher: ['/app/:path*', '/api/:path*', '/auth/:path*'],
 };
